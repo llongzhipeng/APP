@@ -10,7 +10,7 @@
 
 教程使用较大的说明文字和翻页按钮，按平板屏幕尺寸适配。内容超出屏幕时可以在教程卡片内上下滑动。
 
-登录页的「中 / EN」和工作台的「训练语言」可设置游戏显示和播报语言。原游戏自带的中英文题目、数字和词语使用原录音。补充的普通话教程和难度提示以「眼神读心」的原录音为音色参考合成，英文使用独立的英语配音。两种语言的 75 款游戏均可离线播报。
+登录页的「中 / EN」和工作台的「EN / 中文」可设置游戏显示和播报语言。原游戏自带的中英文题目、数字和词语使用原录音。补充的普通话教程和难度提示以「眼神读心」的原录音为音色参考合成，英文使用独立的英语配音。两种语言的 75 款游戏均可离线播报。
 
 ## Android 平板安装
 
@@ -46,7 +46,7 @@ npm run dev:h5
 | `GET /pbgamerecord/plan/today` | 查询参数 `archiveId`，由服务端确定今天的日期 | 按 `data` 数组的顺序展示任务。游戏用 `gameType` 匹配，起始难度取 `level`。状态取 `status`，0 为未完成，1 为已完成 |
 | `POST /pbgamerecord/add` | JSON 包含 `archiveId`、`trainType`、`gameType`、`minTime`、`maxTime`、`avgTime`、`score`、`difficultyLevel`、`successCount`、`failCount`、`trainDuration` | 响应体 `code` 为 200 后提示已保存，返回清单时重新获取后台状态 |
 
-计划时长 `duration`、已训练时长 `completeDuration` 和上报时长 `trainDuration` 均以分钟计。游戏内部沿用各自的计时方式，提交时将游戏桥接层给出的秒数换算为接口要求的整数分钟。已完成任务显示后台的 `updateTime`，界面标为“状态更新于”。服务端未提供单独的完成时间戳。接口约定见 [ShowDoc](https://www.showdoc.com.cn/p/2678bc99f0568a0fd0d25dcafd65e10d)。
+计划时长 `duration`、已训练时长 `completeDuration` 和上报时长 `trainDuration` 均以分钟计。游戏内部沿用各自的计时方式，提交时将游戏桥接层给出的秒数换算为接口要求的整数分钟。已完成任务卡片显示计划时长、难度和完成标记。未完成任务如有已训练时长，会显示该时长。接口约定见 [ShowDoc](https://www.showdoc.com.cn/p/2678bc99f0568a0fd0d25dcafd65e10d)。
 
 ## 游戏来源和适配
 

@@ -6,6 +6,7 @@ const props = defineProps({
   title: String,
   gameKey: String,
   note: String,
+  statusLabel: String,
   completed: Boolean,
   taskRow: Boolean,
   disabled: Boolean,
@@ -24,7 +25,7 @@ const game = computed(() => findGame(props.gameKey))
       <text class="name">{{ title }}</text>
       <text v-if="note" class="note">{{ note }}</text>
     </view>
-    <text v-if="taskRow" class="stamp">{{ completed ? '已完成' : '未完成' }}</text>
+    <text v-if="taskRow" class="stamp">{{ statusLabel || (completed ? '已完成' : '未完成') }}</text>
   </button>
 </template>
 
