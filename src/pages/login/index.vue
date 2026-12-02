@@ -2,12 +2,11 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import Brand from '../../components/Brand.vue'
-import { demoCode, demoOnly, demoPin, getApiBaseUrl, getSession, signIn } from '../../services/training'
+import { demoCode, demoOnly, demoPin, getSession, signIn } from '../../services/training'
 
 import { getTrainingLanguage, setTrainingLanguage } from '../../services/language'
 
 const language = ref(getTrainingLanguage())
-const server = ref(getApiBaseUrl())
 const code = ref('')
 const pin = ref('')
 const error = ref('')
@@ -21,14 +20,12 @@ const english = computed({
 })
 const copy = computed(() => english.value ? {
   title: 'Pediatric Cognitive Rehabilitation System',
-  server: 'Server',
   description: 'Enter the training code and PIN from your clinician.',
   code: 'Training code', pin: 'PIN', start: 'Start training', loading: 'Signing in…',
   invalidPin: 'Incorrect PIN.', networkError: 'Network connection failed. Try again.', signInError: 'Sign-in failed. Try again.',
   demo: 'Demo access', fill: 'Use demo credentials', required: 'Enter your training code and PIN.',
 } : {
   title: '儿童认知康复训练系统',
-  server: '服务器',
   description: '请输入医生提供的训练码和 PIN',
   code: '训练码', pin: 'PIN 密码', start: '开始训练', loading: '登录中…',
   invalidPin: 'PIN 码不正确', networkError: '网络连接失败，请检查网络后重试',
@@ -36,7 +33,6 @@ const copy = computed(() => english.value ? {
 })
 
 onLoad(() => {
-  server.value = getApiBaseUrl()
   if (getSession()) openToday()
 })
 
@@ -85,7 +81,6 @@ async function submit() {
       <Brand class="hero-mark" />
       <text class="headline">{{ copy.title }}</text>
       <text class="description">{{ copy.description }}</text>
-      <text v-if="!demoOnly" class="login-server">{{ copy.server }} · {{ server }}</text>
     </view>
     <view class="login-fields">
       <view class="form">
@@ -126,7 +121,6 @@ async function submit() {
 .login-fields { width: 100%; }
 .hero-mark { margin-bottom: 20px; }
 .headline { color: #233b75; font-size: 36px; font-weight: 800; line-height: 1.2; margin: 7px 0 10px; text-align: center; }
-.login-server { margin-top: 10px; color: #435d75; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
 .description { color: #486575; font-size: 15px; text-align: center; line-height: 1.5; }
 .form { width: 100%; margin-top: 28px; padding: 22px; border: 1px solid #dce8ef; border-radius: 20px; background: #fff; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 5px 24px #123d5410; }
 .form .primary { background: #3658d3; }
@@ -155,7 +149,7 @@ async function submit() {
   .login { width: calc(100% - 96px); max-width: 936px; min-height: calc(100vh - 88px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(36px, 7vw, 96px); padding: 40px 0; }
   .login-intro { align-items: flex-start; }
   .hero-mark { margin-bottom: 27px; }
-  .headline, .description, .login-server { text-align: left; }
+  .headline, .description { text-align: left; }
   .headline { font-size: clamp(34px, 3.6vw, 44px); }
   .form { margin-top: 0; }
 }
