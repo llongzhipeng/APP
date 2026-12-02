@@ -121,6 +121,10 @@ function openTask(task) {
   })
 }
 
+function openServerSettings() {
+  uni.navigateTo({ url: '/pages/server/index' })
+}
+
 function openPractice(game) {
   uni.navigateTo({ url: `/pages/game/index?practice=${encodeURIComponent(game.key)}` })
 }
@@ -154,6 +158,7 @@ function openPractice(game) {
           <view class="heading-actions">
             <button class="secondary" :disabled="busy" @click="refresh">{{ busy ? copy.refreshing : copy.refresh }}</button>
             <button v-if="isDemo" class="secondary" @click="view = 'library'">{{ copy.library }}</button>
+            <button v-if="isDemo" class="secondary" @click="openServerSettings">{{ copy.serverSettings }}</button>
           </view>
         </view>
         <view v-if="syncing || syncNotice" class="sync-notice" role="status">
