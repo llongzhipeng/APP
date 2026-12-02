@@ -75,3 +75,13 @@
   background: white;
   color: #2949ac;
 }
+
+.training-player-catalog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 520 / 336;
+  border-radius: 4px;
+  background: #edf2f9;
+}
+.training-player-catalog span { display: block; margin-top: 8px; }

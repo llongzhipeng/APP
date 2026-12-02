@@ -33,7 +33,15 @@ function renderCatalog(games) {
     const item = document.createElement('li')
     const link = document.createElement('a')
     link.href = '?' + new URLSearchParams({ game: game.gameType, lang })
-    link.textContent = game.title
+    const cover = document.createElement('img')
+    cover.src = game.cover
+    cover.alt = ''
+    cover.width = 520
+    cover.height = 336
+    cover.loading = 'lazy'
+    const title = document.createElement('span')
+    title.textContent = game.title
+    link.append(cover, title)
     item.append(link)
     list.append(item)
   }

@@ -1,6 +1,6 @@
 # 儿童认知康复训练系统 · 管理端试玩接入
 
-本包复用平板 App v1.0.17 的 75 款游戏。把试玩站部署到独立的静态服务器，管理端通过 iframe 打开指定游戏。医生或管理员使用管理系统现有账号登录。试玩入口无需选择患者或输入平板训练码，结算由游戏展示，试玩站不调用训练记录或今日计划接口。
+本包复用平板 App v1.0.21 的 75 款游戏。把试玩站部署到独立的静态服务器，管理端通过 iframe 打开指定游戏。医生或管理员使用管理系统现有账号登录。试玩入口无需选择患者或输入平板训练码，结算由游戏展示，试玩站不调用训练记录或今日计划接口。
 
 ## 1. 部署独立的游戏服务器
 
@@ -8,7 +8,7 @@
 
 | 地址 | 用途 |
 | --- | --- |
-| `https://games.example.com/training-preview/play.html` | 在浏览器中打开全部游戏目录 |
+| `https://games.example.com/training-preview/play.html` | 在浏览器中打开带封面的全部游戏目录 |
 | `https://games.example.com/training-preview/play.html?game=ysdx` | 直接打开「眼神读心」 |
 | `https://games.example.com/training-preview/catalog.json` | 游戏码、名称、分类和封面地址 |
 
