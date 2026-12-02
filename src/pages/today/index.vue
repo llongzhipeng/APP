@@ -5,6 +5,7 @@ import { onLoad, onPullDownRefresh, onShow, onUnload } from '@dcloudio/uni-app'
 import Brand from '../../components/Brand.vue'
 import TrainingCard from '../../components/TrainingCard.vue'
 import { catalogCategory, games, trainingCategories } from '../../services/games'
+import { englishCategories, englishGameTitles, todayCopy } from '../../services/today-copy'
 import { dayKey, getSession, getTodayPlan, isDemoSession, logout } from '../../services/training'
 
 const session = ref(null)
@@ -16,6 +17,16 @@ const view = ref('today')
 const isDemo = computed(() => isDemoSession(session.value))
 const category = ref(trainingCategories[0][0])
 const language = ref(getTrainingLanguage())
+const english = computed(() => language.value === 'en')
+const copy = computed(() => todayCopy[language.value])
+
+function gameTitle(key, fallback) {
+  return english.value ? englishGameTitles[key] || fallback : fallback
+}
+
+function taskStatus(task) {
+  return task.completed ? copy.value.complete : copy.value.incomplete
+}
 function switchLanguage() {
   language.value = language.value === 'zh' ? 'en' : 'zh'
   setTrainingLanguage(language.value)
@@ -28,20 +39,24 @@ const completed = computed(() => tasks.value.filter(task => task.completed).leng
 const remaining = computed(() => tasks.value.reduce((sum, task) =>
   sum + (task.completed ? 0 : Math.max(0, task.estimatedMinutes - task.completedMinutes)), 0))
 function taskNote(task) {
-  const parts = [task.estimatedMinutes + ' 分钟', '难度 ' + task.difficulty + ' 级']
-  if (task.completed || task.completedMinutes) parts.push('已训练 ' + Number(task.completedMinutes.toFixed(2)) + ' 分钟')
-  if (task.completed && task.updatedAt) parts.push('状态更新于 ' + task.updatedAt)
-  if (!task.completed && !task.playable) parts.push('暂不可启动')
+  const labels = copy.value
+  const parts = [task.estimatedMinutes + ' ' + labels.minutes, labels.level(task.difficulty)]
+  if (!task.completed && task.completedMinutes > 0) {
+    parts.push(labels.trained + ' ' + Number(task.completedMinutes.toFixed(2)) + ' ' + labels.minutes)
+  }
+  if (!task.completed && !task.playable) parts.push(labels.unavailable)
   return parts.join(' · ')
 }
 const percent = computed(() => tasks.value.length ? Math.round(100 * completed.value / tasks.value.length) : 0)
 const dateText = computed(() => {
   const [year, month, day] = (plan.value?.date || dayKey()).split('-').map(Number)
-  return `${month}月${day}日 星期${'日一二三四五六'[new Date(year, month - 1, day).getDay()]}`
+  const date = new Date(year, month - 1, day)
+  if (english.value) return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  return `${month}月${day}日 星期${'日一二三四五六'[date.getDay()]}`
 })
 const pendingTasks = new Set()
 const syncing = ref(false)
-const syncNotice = ref('')
+const syncNotice = ref(false)
 let lastLoad = 0
 
 function markSaved({ planId, taskId }) {
@@ -64,7 +79,7 @@ async function refresh() {
   session.value = current
   busy.value = true
   error.value = ''
-  syncNotice.value = ''
+  syncNotice.value = false
   syncing.value = pendingTasks.size > 0
   try {
     for (const delay of [0, 800, 1600]) {
@@ -79,7 +94,7 @@ async function refresh() {
       }
       if (pendingTasks.size === 0) break
     }
-    if (pendingTasks.size) syncNotice.value = '训练记录已提交，后台尚未更新完成状态。可刷新方案查看。'
+    if (pendingTasks.size) syncNotice.value = true
   } catch (cause) {
     if (load === lastLoad) error.value = cause.message
   } finally {
@@ -101,7 +116,7 @@ function openTask(task) {
   openingTask.value = true
   uni.navigateTo({
     url: `/pages/game/index?plan=${planId}&task=${taskId}`,
-    fail: () => uni.showToast({ title: '暂时无法打开训练，请重试', icon: 'none' }),
+    fail: () => uni.showToast({ title: copy.value.openFailed, icon: 'none' }),
     complete: () => { openingTask.value = false },
   })
 }
@@ -116,16 +131,16 @@ function openPractice(game) {
     <view class="workspace-header">
       <view class="workspace-brand">
         <Brand compact />
-        <text class="workspace-title">儿童认知康复训练系统</text>
+        <text class="workspace-title">{{ copy.system }}</text>
       </view>
       <view v-if="session" class="account">
         <view class="avatar"><image class="icon" src="/static/icons/person.png" mode="aspectFit" /></view>
         <view class="account-details">
-          <text class="patient">{{ session.patient.name }}</text>
-          <text v-if="session.patient.storeNo" class="outpatient-number">门诊号 {{ session.patient.storeNo }}</text>
+          <text class="patient">{{ isDemo ? copy.demoPatient : session.patient.name }}</text>
+          <text v-if="session.patient.storeNo" class="outpatient-number">{{ copy.outpatient }} {{ session.patient.storeNo }}</text>
         </view>
-        <button class="exit language-toggle" aria-label="切换训练语言 / Switch training language" @click="switchLanguage">{{ language === 'en' ? 'Training · English' : '训练语言 · 中文' }}</button>
-        <button class="exit" @click="logout">退出</button>
+        <button class="exit language-toggle" :aria-label="english ? '切换到中文' : 'Switch to English'" @click="switchLanguage">{{ english ? '中文' : 'EN' }}</button>
+        <button class="exit" @click="logout">{{ copy.logout }}</button>
       </view>
     </view>
 
@@ -134,25 +149,25 @@ function openPractice(game) {
         <view class="heading">
           <view>
             <text class="date">{{ dateText }}</text>
-            <text class="headline">今日训练</text>
+            <text class="headline">{{ copy.today }}</text>
           </view>
           <view class="heading-actions">
-            <button class="secondary" :disabled="busy" @click="refresh">{{ busy ? '刷新中…' : '刷新方案' }}</button>
-            <button v-if="isDemo" class="secondary" @click="view = 'library'">全部训练</button>
+            <button class="secondary" :disabled="busy" @click="refresh">{{ busy ? copy.refreshing : copy.refresh }}</button>
+            <button v-if="isDemo" class="secondary" @click="view = 'library'">{{ copy.library }}</button>
           </view>
         </view>
         <view v-if="syncing || syncNotice" class="sync-notice" role="status">
-          {{ syncing ? '正在同步训练进度…' : syncNotice }}
+          {{ syncing ? copy.syncing : copy.syncPending }}
         </view>
         <view v-if="plan" class="progress-card">
           <view class="progress-summary">
             <view>
-              <text class="stat-label">今日完成进度</text>
-              <view class="total"><text class="count">{{ completed }}</text><text>/ {{ tasks.length }} 项</text></view>
+              <text class="stat-label">{{ copy.progress }}</text>
+              <view class="total"><text class="count">{{ completed }}</text><text>/ {{ tasks.length }} {{ copy.tasksUnit }}</text></view>
             </view>
             <view class="time-stat">
-              <text class="stat-label">剩余时长</text>
-              <view class="minutes">{{ Number(remaining.toFixed(2)) }} <text>分钟</text></view>
+              <text class="stat-label">{{ copy.remaining }}</text>
+              <view class="minutes">{{ Number(remaining.toFixed(2)) }} <text>{{ copy.minutes }}</text></view>
             </view>
           </view>
           <view class="progress-line">
@@ -165,17 +180,17 @@ function openPractice(game) {
         <view class="section">
           <view class="section-heading">
             <view class="section-title">
-              <text>今日训练任务</text>
-              <text v-if="isDemo" class="demo-note">演示方案</text>
+              <text>{{ copy.tasks }}</text>
+              <text v-if="isDemo" class="demo-note">{{ copy.demo }}</text>
             </view>
-            <button class="primary quick-start" :disabled="!canOpenTask || !nextTask" @click="openTask(nextTask)">一键启动</button>
+            <button class="primary quick-start" :disabled="!canOpenTask || !nextTask" @click="openTask(nextTask)">{{ copy.start }}</button>
           </view>
-          <view v-if="error" class="empty" role="alert">{{ error }}</view>
-          <view v-else-if="busy && !plan" class="empty">正在加载今日方案…</view>
-          <view v-else-if="!tasks.length" class="empty">今天暂无训练任务</view>
+          <view v-if="error" class="empty" role="alert">{{ copy.loadFailed || error }}</view>
+          <view v-else-if="busy && !plan" class="empty">{{ copy.loading }}</view>
+          <view v-else-if="!tasks.length" class="empty">{{ copy.empty }}</view>
           <view v-else class="daily-list">
-            <TrainingCard v-for="task in tasks" :key="task.id" task-row :game-key="task.gameKey" :title="task.title"
-              :note="taskNote(task)"
+            <TrainingCard v-for="task in tasks" :key="task.id" task-row :game-key="task.gameKey" :title="gameTitle(task.gameKey, task.title)"
+              :note="taskNote(task)" :status-label="taskStatus(task)"
               :completed="task.completed" :disabled="task.completed || !task.playable || !canOpenTask" @select="openTask(task)" />
           </view>
         </view>
@@ -184,20 +199,20 @@ function openPractice(game) {
       <template v-else>
         <view class="heading">
           <view>
-            <text class="headline">全部训练</text>
-            <text class="library-description">按能力选择游戏进行自由练习</text>
+            <text class="headline">{{ copy.library }}</text>
+            <text class="library-description">{{ copy.practice }}</text>
           </view>
-          <button class="secondary" @click="view = 'today'">返回今日训练</button>
+          <button class="secondary" @click="view = 'today'">{{ copy.back }}</button>
         </view>
         <view class="section">
           <scroll-view scroll-x class="category-scroll">
             <view class="category-bar">
               <button v-for="[key, label] in trainingCategories" :key="key"
-                class="category-tab" :class="{ active: category === key }" @click="category = key">{{ label }}</button>
+                class="category-tab" :class="{ active: category === key }" @click="category = key">{{ english ? englishCategories[key] : label }}</button>
             </view>
           </scroll-view>
           <view class="training-grid library-grid">
-            <TrainingCard v-for="game in library" :key="game.key" :game-key="game.key" :title="game.title" @select="openPractice(game)" />
+            <TrainingCard v-for="game in library" :key="game.key" :game-key="game.key" :title="gameTitle(game.key, game.title)" @select="openPractice(game)" />
           </view>
         </view>
       </template>
@@ -217,6 +232,7 @@ function openPractice(game) {
 .patient { color: #213857; font-size: 13px; font-weight: 700; }
 .outpatient-number { color: #5c6c86; font-size: 11px; }
 .exit { min-height: 44px; padding: 8px; margin: 0; line-height: 1.3; color: #405a93; background: transparent; font-size: 13px; }
+.language-toggle { font-weight: 700; min-width: 44px; }
 .content { padding: 24px 24px 40px; max-width: 1440px; margin: 0 auto; }
 .heading, .progress-summary, .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .heading { margin-bottom: 16px; flex-wrap: wrap; }
