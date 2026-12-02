@@ -38,7 +38,7 @@ npm run dev:h5
 
 ## 对接后台
 
-默认地址为 `https://attentiondev.drbrain.net/drain-doctor-service`。可通过 `.env.local` 的 `VITE_API_BASE_URL` 切换服务，修改后需重新构建。接口位于 `src/services/training.js`。登录后的请求携带 `Authorization: Bearer <token>`。
+默认地址为 `https://attentiondev.drbrain.net/drain-doctor-service`。可通过 `.env.local` 的 `VITE_API_BASE_URL` 切换服务，修改后需重新构建。也可以登录演示账号，打开「今日训练 → 服务器设置」，填写包含服务路径的 HTTPS API 根地址。地址保存在当前设备上，可恢复默认。退出演示账号后，正式登录会使用新地址。接口位于 `src/services/training.js`。登录后的请求携带 `Authorization: Bearer <token>`。
 
 | 方法与路径 | 请求 | 处理 |
 | --- | --- | --- |

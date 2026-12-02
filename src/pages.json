@@ -1,6 +1,7 @@
 {
   "pages": [
     { "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/server/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/today/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
     {
       "path": "pages/game/index",
