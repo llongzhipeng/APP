@@ -85,3 +85,28 @@
   background: #edf2f9;
 }
 .training-player-catalog span { display: block; margin-top: 8px; }
+
+.training-trial-confirm {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  padding: 22px;
+  border: 1px solid #dce5f2;
+  border-radius: 12px;
+  color: #213857;
+  background: #fff;
+  font: 16px system-ui, sans-serif;
+}
+.training-trial-confirm::backdrop { background: #101d3680; }
+.training-trial-confirm p { margin: 0 0 20px; }
+.training-trial-confirm form { display: flex; justify-content: flex-end; gap: 8px; }
+.training-trial-confirm button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #cbd9ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #2949ac;
+  font: inherit;
+  cursor: pointer;
+}
+.training-trial-confirm button[value="exit"] { background: #3658d3; color: #fff; border-color: #3658d3; }

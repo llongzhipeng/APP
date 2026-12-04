@@ -75,7 +75,7 @@ const trial = bindTrainingTrial(document.querySelector('#trial-panel'))
 // trial.open('ysdx', { difficulty: 2, seconds: 180, lang: 'zh' })
 ```
 
-`game` 用目录中的 `gameType`，`difficulty` 为 1 至 6，`seconds` 单位为秒，`lang` 为 `zh` 或 `en`。独立浏览无需 `channel` 和 `parentOrigin`。管理端嵌入时建议两项都传，让游戏内的返回或跳过能关闭外层弹窗。URL 中只放试玩参数。
+`game` 用目录中的 `gameType`，`difficulty` 为 1 至 6，`seconds` 单位为秒，`lang` 为 `zh` 或 `en`。独立浏览无需 `channel` 和 `parentOrigin`。管理端嵌入时建议两项都传，让游戏内的返回或跳过能关闭外层弹窗。点击右侧菜单或游戏内的「返回」时，试玩页会提示确认，取消则留在游戏。单独打开时，确认后会尝试关闭标签页。浏览器限制关闭时，回到带封面的试玩目录。URL 中只放试玩参数。
 
 ## 3. 用同一份游戏源码更新
 

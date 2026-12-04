@@ -24,6 +24,78 @@ export function isTrialMessage(event, frame, gameType, channel) {
     message?.source === 'training-game' && message.channel === channel && message.gameType === gameType
 }
 
+const returnLabels = new Set([
+  '返回', '返回游戏列表', '返回首页', '返回主菜单', '返回主页', '返回训练', '返回今日训练', '返回上一页', '返回上一级',
+  '退出', '退出训练', '退出游戏', '结束游戏', '結束遊戲', '結束訓練',
+  'back', 'go back', 'back to home', 'back to menu', 'back to training', 'back to games',
+  'return', 'return home', 'return to home', 'return to menu', 'return to training', 'exit', 'quit', 'end game',
+])
+
+function isBackControl(event) {
+  return event.composedPath().some(node => {
+    if (!node.matches?.('button, a, [role="button"]')) return false
+    if (node.dataset.action === 'return') return true
+    return [node.getAttribute('aria-label'), node.getAttribute('title'), node.textContent].some(label => {
+      const text = label?.trim()
+      if (!text) return false
+      if (['←', '‹', '↩', '❮', '⟵'].includes(text)) return true
+      return returnLabels.has(text.replace(/[^\p{L}\p{N}\s]/gu, '').trim().replace(/\s+/g, ' ').toLowerCase())
+    })
+  })
+}
+
+export function bindTrialBack(frame, onConfirm, lang) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'training-trial-confirm'
+  const english = lang === 'en'
+  const prompt = document.createElement('p')
+  prompt.textContent = english ? 'End this game and close the preview?' : '确定结束本次游戏并关闭试玩页面吗？'
+  dialog.setAttribute('aria-label', prompt.textContent)
+  const form = document.createElement('form')
+  form.method = 'dialog'
+  const cancel = document.createElement('button')
+  cancel.value = 'cancel'
+  cancel.textContent = english ? 'Cancel' : '取消'
+  const confirm = document.createElement('button')
+  confirm.value = 'exit'
+  confirm.textContent = english ? 'End game' : '结束游戏'
+  form.append(cancel, confirm)
+  dialog.append(prompt, form)
+  document.body.append(dialog)
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'exit') onConfirm()
+  })
+
+  function requestExit() {
+    if (dialog.open) return
+    dialog.returnValue = ''
+    dialog.showModal()
+    cancel.focus()
+  }
+
+  let gameDocument
+  function interceptBack(event) {
+    if (!isBackControl(event)) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    requestExit()
+  }
+
+  function bindDocument() {
+    gameDocument?.removeEventListener('click', interceptBack, true)
+    gameDocument = frame.contentDocument
+    gameDocument?.addEventListener('click', interceptBack, true)
+  }
+
+  frame.addEventListener('load', bindDocument)
+  const dispose = () => {
+    frame.removeEventListener('load', bindDocument)
+    gameDocument?.removeEventListener('click', interceptBack, true)
+    dialog.remove()
+  }
+  return { requestExit, dispose }
+}
+
 export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } = {}) {
   if (base.origin !== location.origin) throw new Error('试玩组件需要和管理系统部署在同一来源')
   if (!document.querySelector('link[data-training-trial]')) {
@@ -47,12 +119,13 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
   const back = document.createElement('button')
   back.type = 'button'
   back.textContent = '返回游戏列表'
-  back.addEventListener('click', () => dialog.close())
   header.append(title, back)
   const iframe = document.createElement('iframe')
   iframe.title = game.title
   iframe.allow = 'autoplay; fullscreen'
   dialog.append(header, iframe)
+  const confirmation = bindTrialBack(iframe, () => dialog.close(), lang)
+  back.addEventListener('click', confirmation.requestExit)
 
   function receive(event) {
     if (!isTrialMessage(event, iframe, game.gameType, channel)) return
@@ -61,6 +134,7 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
 
   dialog.addEventListener('close', () => {
     window.removeEventListener('message', receive)
+    confirmation.dispose()
     dialog.remove()
     if (activeDialog === dialog) activeDialog = undefined
   }, { once: true })

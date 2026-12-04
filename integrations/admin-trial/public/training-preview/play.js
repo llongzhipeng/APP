@@ -1,10 +1,9 @@
-import { buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js'
+import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js'
 
 const params = new URLSearchParams(location.search)
 const title = document.getElementById('game-title')
 const status = document.getElementById('game-status')
 const container = document.getElementById('game-container')
-const exitButton = document.getElementById('exit-game')
 const gameType = params.get('game')
 const parentChannel = params.get('channel')
 const embedded = window.parent !== window
@@ -77,24 +76,21 @@ async function start() {
 
   function finish(type) {
     window.removeEventListener('message', receive)
+    confirmation.dispose()
     frame.remove()
-    exitButton.hidden = true
     status.textContent = '试玩已结束'
     status.hidden = false
     if (parentOrigin && parentChannel) {
       window.parent.postMessage({ source: 'drbrain-training-preview', type, gameType, channel: parentChannel }, parentOrigin)
     }
     if (!embedded) {
-      const catalog = document.createElement('a')
-      catalog.href = './play.html'
-      catalog.textContent = '返回游戏列表'
-      container.append(catalog)
+      window.close()
+      if (!window.closed) location.replace('./play.html?' + new URLSearchParams({ lang }))
     }
   }
 
   title.textContent = document.title = game.title
-  exitButton.hidden = false
-  exitButton.addEventListener('click', () => finish('exit'), { once: true })
+  const confirmation = bindTrialBack(frame, () => finish('exit'), lang)
   window.addEventListener('message', receive)
   container.append(frame)
 }
