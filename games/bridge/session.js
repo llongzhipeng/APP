@@ -2,6 +2,7 @@ const query = new URLSearchParams(window.location.search)
 const gameType = query.get('game')
 const channel = query.get('channel')
 const native = query.get('platform') === 'app'
+export const usesOriginalGameFlow = !native && query.get('mode') === 'trial'
 const minuteGames = new Set([
   'csgw', 'bdx', 'hylx', 'lccj', 'yshy', 'ctdc', 'slzt', 'gwqd', 'xzxm', 'qxjy', 'xgws',
   'xxlx', 'yjfzj', 'sjzh', 'cyfl', 'cyfs', 'yhjsq', 'kjjx', 'rwda', 'ghdr',

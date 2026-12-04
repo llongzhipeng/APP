@@ -110,39 +110,3 @@
   cursor: pointer;
 }
 .training-trial-confirm button[value="exit"] { background: #3658d3; color: #fff; border-color: #3658d3; }
-
-.training-duration {
-  box-sizing: border-box;
-  width: min(420px, calc(100% - 32px));
-  margin: auto;
-  padding: 22px;
-  border: 1px solid #dce5f2;
-  border-radius: 12px;
-  color: #213857;
-  background: #fff;
-  font: 16px system-ui, sans-serif;
-}
-.training-duration fieldset { display: grid; gap: 8px; padding: 0; border: 0; }
-.training-duration legend { margin-bottom: 12px; font-size: 18px; font-weight: 700; }
-.training-duration label {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  gap: 9px;
-  padding: 0 10px;
-  border: 1px solid #dce5f2;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.training-duration label:has(:checked) { background: #eef3ff; border-color: #6380e7; }
-.training-duration button {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 16px;
-  color: #fff;
-  background: #3658d3;
-  border: 1px solid #3658d3;
-  border-radius: 6px;
-  font: inherit;
-  cursor: pointer;
-}

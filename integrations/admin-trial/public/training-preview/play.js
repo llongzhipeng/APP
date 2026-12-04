@@ -1,4 +1,4 @@
-import { bindTrialBack, buildTrialURL, createDurationPicker, isTrialMessage, loadTrialCatalog } from './trial.js?v=duration-2'
+import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js?v=native-duration-1'
 
 const params = new URLSearchParams(location.search)
 const title = document.getElementById('game-title')
@@ -89,20 +89,11 @@ async function start() {
   }
 
   title.textContent = document.title = game.title
-  status.hidden = true
-  const picker = createDurationPicker({
-    lang,
-    seconds: integerParam('seconds', 180, 60, 300),
-    onStart(seconds) {
-      status.textContent = lang === 'en' ? 'Loading game…' : '正在加载游戏…'
-      status.hidden = false
-      frame.src = buildTrialURL(game, { channel, lang, difficulty, seconds }).href
-      picker.replaceWith(frame)
-    },
-  })
+  status.textContent = lang === 'en' ? 'Loading game…' : '正在加载游戏…'
   const confirmation = bindTrialBack(frame, () => finish('exit'), lang)
   window.addEventListener('message', receive)
-  container.append(picker)
+  frame.src = buildTrialURL(game, { channel, lang, difficulty }).href
+  container.append(frame)
 }
 
 start().catch(error => {

@@ -12,7 +12,7 @@
 | `https://games.example.com/training-preview/play.html?game=ysdx` | 直接打开「眼神读心」 |
 | `https://games.example.com/training-preview/catalog.json` | 游戏码、名称、分类和封面地址 |
 
-用 HTTPS 部署，并参考 `deploy/nginx.conf.example` 将管理端域名写进 `Content-Security-Policy` 的 `frame-ancestors`。配置需要覆盖试玩入口和嵌套的游戏 HTML，避免它们被服务器上的 `X-Frame-Options: SAMEORIGIN` 或更严格的同类规则挡住。管理端如已设置 CSP，需要在 `frame-src` 允许游戏服务器。部署到子目录时，调整管理端示例中的资源地址。更新试玩时，将 `play.html`、`play.js`、`trial.js` 和 `trial.css` 一起覆盖。Nginx 示例让浏览器使用前重新验证 `play.html`，入口页用版本参数加载对应脚本与样式。
+用 HTTPS 部署，并参考 `deploy/nginx.conf.example` 将管理端域名写进 `Content-Security-Policy` 的 `frame-ancestors`。配置需要覆盖试玩入口和嵌套的游戏 HTML，避免它们被服务器上的 `X-Frame-Options: SAMEORIGIN` 或更严格的同类规则挡住。管理端如已设置 CSP，需要在 `frame-src` 允许游戏服务器。部署到子目录时，调整管理端示例中的资源地址。把新的 `public/training-preview/` 整体部署，入口和游戏构建产物使用同一版本。Nginx 示例让浏览器使用前重新验证 `play.html`，入口页用版本参数加载对应脚本与样式。
 
 Nginx 示例只允许指定管理端域名跨域读取目录。若需从管理端动态读取目录，可 fetch 该地址，封面路径以目录的 URL 为基准解析。iframe 本身通过浏览器加载页面，跨域消息通过 postMessage 返回。
 
@@ -33,12 +33,12 @@ function bindTrainingTrial(panel) {
   const player = new URL('https://games.example.com/training-preview/play.html')
   let active
 
-  function open(gameType, { difficulty = 1, seconds = 180, lang = 'zh' } = {}) {
+  function open(gameType, { difficulty = 1, lang = 'zh' } = {}) {
     const channel = crypto.randomUUID()
     active = { gameType, channel }
     const url = new URL(player)
     url.search = new URLSearchParams({
-      game: gameType, difficulty, seconds, lang, channel,
+      game: gameType, difficulty, lang, channel,
       parentOrigin: location.origin,
     })
     frame.src = url.href
@@ -72,10 +72,10 @@ function bindTrainingTrial(panel) {
 
 const trial = bindTrainingTrial(document.querySelector('#trial-panel'))
 // 在「眼神读心」卡片的点击事件中调用
-// trial.open('ysdx', { difficulty: 2, seconds: 180, lang: 'zh' })
+// trial.open('ysdx', { difficulty: 2, lang: 'zh' })
 ```
 
-`game` 用目录中的 `gameType`，`difficulty` 为 1 至 6，`seconds` 用来预选试玩时长，支持 60、180、300 秒，默认预选 180 秒。每次进入试玩先选择 1、3 或 5 分钟，再点击「开始试玩」。`lang` 为 `zh` 或 `en`。独立浏览无需 `channel` 和 `parentOrigin`。管理端嵌入时建议两项都传，让游戏内的返回或跳过能关闭外层弹窗。点击右侧菜单或游戏内的「返回」时，试玩页会提示确认，取消则留在游戏。单独打开时，确认后会尝试关闭标签页。浏览器限制关闭时，回到带封面的试玩目录。URL 中只放试玩参数。
+`game` 用目录中的 `gameType`，`difficulty` 为 1 至 6，试玩走游戏原有的流程，时长由游戏内原有的页面选择。旧 iframe 地址仍可使用，其中的 `seconds` 参数由游戏内选择取代。`lang` 为 `zh` 或 `en`。独立浏览无需 `channel` 和 `parentOrigin`。管理端嵌入时建议两项都传，让游戏内的返回或跳过能关闭外层弹窗。点击右侧菜单或游戏内的「返回」时，试玩页会提示确认，取消则留在游戏。单独打开时，确认后会尝试关闭标签页。浏览器限制关闭时，回到带封面的试玩目录。URL 中只放试玩参数。
 
 ## 3. 用同一份游戏源码更新
 

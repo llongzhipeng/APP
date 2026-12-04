@@ -1,7 +1,8 @@
-import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import vue2 from '@vitejs/plugin-vue2'
 import { build } from 'vite'
@@ -112,10 +113,12 @@ for (const directory of directories) {
   const css = (await readdir(outDir)).filter(file => file.endsWith('.css'))
   const links = css.map(file => `<link rel="stylesheet" href="./${file}">`).join('')
   const sdk = platform === 'app' ? `<script src="../${sdkFile}"></script>` : ''
+  const gameScript = await readFile(join(outDir, 'game.js'))
+  const scriptVersion = createHash('sha256').update(gameScript).digest('hex').slice(0, 12)
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>训练游戏</title>${links}</head>
-<body><div id="app"></div><script src="./game.js"></script>${sdk}</body></html>`
+<body><div id="app"></div><script src="./game.js?v=${scriptVersion}"></script>${sdk}</body></html>`
   await writeFile(join(outDir, 'index.html'), html)
   if (!existsSync(join(outDir, 'game.js'))) throw new Error('Missing game bundle ' + directory)
   console.log('Built ' + directory + ' · cues: ' + [...cueStats].sort().join(', '))

@@ -9,11 +9,11 @@ export async function loadTrialCatalog() {
   return catalog
 }
 
-export function buildTrialURL(game, { channel, difficulty = 1, seconds = 180, lang = 'zh' }) {
+export function buildTrialURL(game, { channel, difficulty = 1, lang = 'zh' }) {
   if (!/^(?:game|newG)\d+$/.test(game.directory)) throw new Error('无效的游戏目录')
   const url = new URL('games/' + game.directory + '/index.html', base)
   url.search = new URLSearchParams({
-    game: game.gameType, channel, platform: 'h5', seconds, difficulty, lang,
+    game: game.gameType, channel, platform: 'h5', mode: 'trial', difficulty, lang, v: 'native-duration-1',
   })
   return url
 }
@@ -22,39 +22,6 @@ export function isTrialMessage(event, frame, gameType, channel) {
   const message = event.data
   return event.origin === base.origin && event.source === frame.contentWindow &&
     message?.source === 'training-game' && message.channel === channel && message.gameType === gameType
-}
-
-export function createDurationPicker({ lang, seconds, onStart }) {
-  const english = lang === 'en'
-  const options = [60, 180, 300]
-  const selected = options.includes(seconds) ? seconds : 180
-  const form = document.createElement('form')
-  form.className = 'training-duration'
-  const fieldset = document.createElement('fieldset')
-  const legend = document.createElement('legend')
-  legend.textContent = english ? 'Choose a play duration' : '选择试玩时长'
-  fieldset.append(legend)
-
-  for (const duration of options) {
-    const label = document.createElement('label')
-    const option = document.createElement('input')
-    option.type = 'radio'
-    option.name = 'seconds'
-    option.value = String(duration)
-    option.checked = duration === selected
-    label.append(option, duration / 60 + (english ? ' min' : ' 分钟'))
-    fieldset.append(label)
-  }
-
-  const start = document.createElement('button')
-  start.type = 'submit'
-  start.textContent = english ? 'Start playing' : '开始试玩'
-  form.append(fieldset, start)
-  form.addEventListener('submit', event => {
-    event.preventDefault()
-    onStart(Number(new FormData(form).get('seconds')))
-  }, { once: true })
-  return form
 }
 
 const returnLabels = new Set([
@@ -103,6 +70,7 @@ export function bindTrialBack(frame, onConfirm, lang) {
     if (dialog.open) return
     dialog.returnValue = ''
     dialog.showModal()
+  iframe.src = buildTrialURL(game, { channel, difficulty, lang }).href
     cancel.focus()
   }
 
@@ -129,12 +97,12 @@ export function bindTrialBack(frame, onConfirm, lang) {
   return { requestExit, dispose }
 }
 
-export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } = {}) {
+export function openTrial(game, { difficulty = 1, lang = 'zh' } = {}) {
   if (base.origin !== location.origin) throw new Error('试玩组件需要和管理系统部署在同一来源')
   if (!document.querySelector('link[data-training-trial]')) {
     const style = document.createElement('link')
     style.rel = 'stylesheet'
-    style.href = new URL('trial.css?v=duration-2', base).href
+    style.href = new URL('trial.css?v=native-duration-1', base).href
     style.dataset.trainingTrial = ''
     document.head.append(style)
   }
@@ -155,19 +123,9 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
   const iframe = document.createElement('iframe')
   iframe.title = game.title
   iframe.allow = 'autoplay; fullscreen'
-  const picker = createDurationPicker({
-    lang, seconds,
-    onStart(duration) {
-      iframe.src = buildTrialURL(game, { channel, difficulty, seconds: duration, lang }).href
-      picker.replaceWith(iframe)
-    },
-  })
-  dialog.append(header, picker)
+  dialog.append(header, iframe)
   const confirmation = bindTrialBack(iframe, () => dialog.close(), lang)
-  back.addEventListener('click', () => {
-    if (iframe.isConnected) confirmation.requestExit()
-    else dialog.close()
-  })
+  back.addEventListener('click', confirmation.requestExit)
 
   function receive(event) {
     if (!isTrialMessage(event, iframe, game.gameType, channel)) return
@@ -184,4 +142,5 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
   window.addEventListener('message', receive)
   activeDialog = dialog
   dialog.showModal()
+  iframe.src = buildTrialURL(game, { channel, difficulty, lang }).href
 }
