@@ -12,7 +12,7 @@
 | `https://games.example.com/training-preview/play.html?game=ysdx` | 直接打开「眼神读心」 |
 | `https://games.example.com/training-preview/catalog.json` | 游戏码、名称、分类和封面地址 |
 
-用 HTTPS 部署，并参考 `deploy/nginx.conf.example` 将管理端域名写进 `Content-Security-Policy` 的 `frame-ancestors`。配置需要覆盖试玩入口和嵌套的游戏 HTML，避免它们被服务器上的 `X-Frame-Options: SAMEORIGIN` 或更严格的同类规则挡住。管理端如已设置 CSP，需要在 `frame-src` 允许游戏服务器。部署到子目录时，调整管理端示例中的资源地址。
+用 HTTPS 部署，并参考 `deploy/nginx.conf.example` 将管理端域名写进 `Content-Security-Policy` 的 `frame-ancestors`。配置需要覆盖试玩入口和嵌套的游戏 HTML，避免它们被服务器上的 `X-Frame-Options: SAMEORIGIN` 或更严格的同类规则挡住。管理端如已设置 CSP，需要在 `frame-src` 允许游戏服务器。部署到子目录时，调整管理端示例中的资源地址。更新试玩时，将 `play.html`、`play.js`、`trial.js` 和 `trial.css` 一起覆盖。Nginx 示例让浏览器使用前重新验证 `play.html`，入口页用版本参数加载对应脚本与样式。
 
 Nginx 示例只允许指定管理端域名跨域读取目录。若需从管理端动态读取目录，可 fetch 该地址，封面路径以目录的 URL 为基准解析。iframe 本身通过浏览器加载页面，跨域消息通过 postMessage 返回。
 

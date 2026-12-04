@@ -134,7 +134,7 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
   if (!document.querySelector('link[data-training-trial]')) {
     const style = document.createElement('link')
     style.rel = 'stylesheet'
-    style.href = new URL('trial.css', base).href
+    style.href = new URL('trial.css?v=duration-2', base).href
     style.dataset.trainingTrial = ''
     document.head.append(style)
   }

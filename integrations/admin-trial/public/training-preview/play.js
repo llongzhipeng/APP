@@ -1,4 +1,4 @@
-import { bindTrialBack, buildTrialURL, createDurationPicker, isTrialMessage, loadTrialCatalog } from './trial.js'
+import { bindTrialBack, buildTrialURL, createDurationPicker, isTrialMessage, loadTrialCatalog } from './trial.js?v=duration-2'
 
 const params = new URLSearchParams(location.search)
 const title = document.getElementById('game-title')
@@ -55,7 +55,10 @@ async function start() {
     return
   }
   const game = games.find(item => item.gameType === gameType)
-  if (!game) throw new Error('没有找到这款游戏，请检查链接里的游戏码。')
+  if (!game) {
+    status.textContent = lang === 'en' ? 'Game not found. Check the link and try again.' : '没有找到这款游戏，请检查链接里的游戏码。'
+    return
+  }
 
   const parentOrigin = embedded ? originFromQuery() : null
   const channel = crypto.randomUUID()
@@ -103,5 +106,6 @@ async function start() {
 }
 
 start().catch(error => {
-  status.textContent = error.message
+  console.error('Unable to open training preview:', error)
+  status.textContent = lang === 'en' ? 'Could not load the preview. Refresh and try again.' : '试玩加载失败，请刷新页面重试。'
 })
