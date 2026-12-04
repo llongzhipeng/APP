@@ -24,6 +24,39 @@ export function isTrialMessage(event, frame, gameType, channel) {
     message?.source === 'training-game' && message.channel === channel && message.gameType === gameType
 }
 
+export function createDurationPicker({ lang, seconds, onStart }) {
+  const english = lang === 'en'
+  const options = [60, 180, 300]
+  const selected = options.includes(seconds) ? seconds : 180
+  const form = document.createElement('form')
+  form.className = 'training-duration'
+  const fieldset = document.createElement('fieldset')
+  const legend = document.createElement('legend')
+  legend.textContent = english ? 'Choose a play duration' : '选择试玩时长'
+  fieldset.append(legend)
+
+  for (const duration of options) {
+    const label = document.createElement('label')
+    const option = document.createElement('input')
+    option.type = 'radio'
+    option.name = 'seconds'
+    option.value = String(duration)
+    option.checked = duration === selected
+    label.append(option, duration / 60 + (english ? ' min' : ' 分钟'))
+    fieldset.append(label)
+  }
+
+  const start = document.createElement('button')
+  start.type = 'submit'
+  start.textContent = english ? 'Start playing' : '开始试玩'
+  form.append(fieldset, start)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    onStart(Number(new FormData(form).get('seconds')))
+  }, { once: true })
+  return form
+}
+
 const returnLabels = new Set([
   '返回', '返回游戏列表', '返回首页', '返回主菜单', '返回主页', '返回训练', '返回今日训练', '返回上一页', '返回上一级',
   '退出', '退出训练', '退出游戏', '结束游戏', '結束遊戲', '結束訓練',
@@ -108,7 +141,6 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
 
   activeDialog?.close()
   const channel = crypto.randomUUID()
-  const url = buildTrialURL(game, { channel, difficulty, seconds, lang })
 
   const dialog = document.createElement('dialog')
   dialog.className = 'training-trial'
@@ -123,9 +155,19 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
   const iframe = document.createElement('iframe')
   iframe.title = game.title
   iframe.allow = 'autoplay; fullscreen'
-  dialog.append(header, iframe)
+  const picker = createDurationPicker({
+    lang, seconds,
+    onStart(duration) {
+      iframe.src = buildTrialURL(game, { channel, difficulty, seconds: duration, lang }).href
+      picker.replaceWith(iframe)
+    },
+  })
+  dialog.append(header, picker)
   const confirmation = bindTrialBack(iframe, () => dialog.close(), lang)
-  back.addEventListener('click', confirmation.requestExit)
+  back.addEventListener('click', () => {
+    if (iframe.isConnected) confirmation.requestExit()
+    else dialog.close()
+  })
 
   function receive(event) {
     if (!isTrialMessage(event, iframe, game.gameType, channel)) return
@@ -142,5 +184,4 @@ export function openTrial(game, { difficulty = 1, seconds = 180, lang = 'zh' } =
   window.addEventListener('message', receive)
   activeDialog = dialog
   dialog.showModal()
-  iframe.src = url.href
 }

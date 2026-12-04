@@ -1,4 +1,4 @@
-import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js'
+import { bindTrialBack, buildTrialURL, createDurationPicker, isTrialMessage, loadTrialCatalog } from './trial.js'
 
 const params = new URLSearchParams(location.search)
 const title = document.getElementById('game-title')
@@ -62,11 +62,7 @@ async function start() {
   const frame = document.createElement('iframe')
   frame.title = game.title
   frame.allow = 'autoplay; fullscreen'
-  frame.src = buildTrialURL(game, {
-    channel, lang,
-    difficulty: integerParam('difficulty', 1, 1, 6),
-    seconds: integerParam('seconds', 180, 1, 3600),
-  }).href
+  const difficulty = integerParam('difficulty', 1, 1, 6)
 
   function receive(event) {
     if (!isTrialMessage(event, frame, gameType, channel)) return
@@ -90,9 +86,20 @@ async function start() {
   }
 
   title.textContent = document.title = game.title
+  status.hidden = true
+  const picker = createDurationPicker({
+    lang,
+    seconds: integerParam('seconds', 180, 60, 300),
+    onStart(seconds) {
+      status.textContent = lang === 'en' ? 'Loading game…' : '正在加载游戏…'
+      status.hidden = false
+      frame.src = buildTrialURL(game, { channel, lang, difficulty, seconds }).href
+      picker.replaceWith(frame)
+    },
+  })
   const confirmation = bindTrialBack(frame, () => finish('exit'), lang)
   window.addEventListener('message', receive)
-  container.append(frame)
+  container.append(picker)
 }
 
 start().catch(error => {
