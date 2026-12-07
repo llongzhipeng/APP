@@ -98,14 +98,15 @@ export default {
 
 <style scoped>
 .tut-overlay { position: absolute; inset: 0; z-index: 40; }
-.tut { width: min(100vmin, 96vw); padding: 4vmin 5vmin 3.6vmin; }
+.tut { width: min(120vmin, 94vw); max-height: 94dvh; overflow: auto; box-sizing: border-box; padding: 3vmin 4vmin; margin: auto; }
 .tut-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2.2vmin; }
 .tut-head h2 { font-size: 3.8vmin; letter-spacing: .05em; }
 .step-tag { font-size: 2.2vmin; color: #cbd5e1; letter-spacing: .1em; font-weight: 700; }
 
 .tut-stage {
   aspect-ratio: 800/400;
-  width: 100%;
+  width: min(100%, 92vmin);
+  margin-inline: auto;
   border-radius: 1.8vmin; overflow: hidden;
   background: #0a1a13;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 20px 40px -20px rgba(0,0,0,.6);
@@ -181,4 +182,7 @@ export default {
 .tut-actions { display: flex; gap: 1.4vmin; justify-content: flex-end; flex-wrap: wrap; }
 .tut-actions .btn.big { padding: 1.05em 2.4em; font-size: 2.2vmin; min-width: 16vmin; }
 .tut-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.tut-overlay { display: flex; align-items: center; justify-content: center; }
+
 </style>

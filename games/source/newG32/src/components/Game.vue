@@ -322,7 +322,7 @@ export default {
       }, initialDelay || 0)
     },
     spawnNext() {
-      if (this.paused || this.timeLeft <= 0 || this._voiceGate) return
+      if (this.paused || this.currentQ || this.timeLeft <= 0 || this._voiceGate) return
       const cfg = LEVELS[this.level]
       const kind = ruleKind(this.level)
       let shape
@@ -363,6 +363,7 @@ export default {
         q.remain -= dt
         if (q.remain <= 0) {
           // Timeout: for target = fail; for non-target = correct skip
+          q.status = 'expired'
           if (q.isTarget) this.recordFail(q, 'timeout')
           else this.recordCorrectSkip(q)
           this.despawnAndNext()
@@ -448,7 +449,10 @@ export default {
       this._t = setTimeout(() => this.toast = null, 450)
     },
     askExit() { this.paused = true },
-    resume() { this.paused = false },
+    resume() {
+      this.paused = false
+      if (!this.currentQ && !this._voiceGate && this.countdown === null) this.spawnNext()
+    },
     doExit() { this.$emit('quit') },
     endGame(early) {
       clearInterval(this.tickTimer); clearTimeout(this.spawnTimer)

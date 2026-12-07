@@ -1,5 +1,5 @@
 // Core game logic: rectangular room, entities placed on a 5×5 grid.
-// Direction judged with 8-sector clockwise polar zones around the asker (0°=front).
+// The asked item is aligned with the front, right, back or left of the reference.
 
 export const DIFFICULTY = [
   { level: 1, refSelfOnly: true,  chars: 0, items: 1, coeff: 1.0 },
@@ -88,15 +88,10 @@ function worldToLocalDir(dx, dy, facing) {
   return Math.round(ang / (Math.PI / 4)) % 8
 }
 
-function sampleOptions(correctIdx) {
-  const others = [0,1,2,3,4,5,6,7].filter(i => i !== correctIdx)
-  return shuffle([correctIdx, ...pickN(others, 3)]).map(i => DIRS[i])
-}
-
 /**
  * Generate a question.
  *
- * Layout: 5×5 room grid. Self sits at center cell (2,2) with random facing 0..7.
+ * Layout: 5×5 room grid. Self sits at center cell (2,2) with a cardinal facing.
  * Other characters occupy other cells with random facings.
  * Items occupy remaining cells.
  * Direction is answered from the asker's local frame (self or a specified character).
@@ -105,7 +100,7 @@ function sampleOptions(correctIdx) {
 export function generateQuestion(level) {
   const cfg = DIFFICULTY[level - 1]
 
-  const selfFacing = randInt(8)
+  const selfFacing = randInt(4) * 2
 
   // Reserve distinct cells for chars + items (self is always at center).
   const pool = allCells()
@@ -115,7 +110,7 @@ export function generateQuestion(level) {
   const itemCells = cells.slice(cfg.chars)
 
   const chosenChars = pickN(CHARACTERS, cfg.chars).map((c, i) => ({
-    ...c, cell: charCells[i], facing: randInt(8),
+    ...c, cell: charCells[i], facing: randInt(4) * 2,
   }))
   const chosenItems = pickN(ITEMS, cfg.items).map((it, i) => ({
     ...it, cell: itemCells[i],
@@ -136,6 +131,12 @@ export function generateQuestion(level) {
   }
 
   const askItem = pick(chosenItems)
+  const occupied = [{ r: 2, c: 2 }, ...chosenChars.map(c => c.cell),
+    ...chosenItems.filter(item => item !== askItem).map(item => item.cell)]
+  const aligned = allCells().filter(cell =>
+    (cell.r === askCell.r || cell.c === askCell.c) &&
+    !occupied.some(other => other.r === cell.r && other.c === cell.c))
+  askItem.cell = pick(aligned)
 
   const av = cellVec(askCell)
   const iv = cellVec(askItem.cell)
@@ -155,7 +156,7 @@ export function generateQuestion(level) {
     askCharKey,
     askItem,
     correctDir,
-    options: sampleOptions(correctIdx),
+    options: [DIRS[0], DIRS[2], DIRS[4], DIRS[6]],
   }
 }
 

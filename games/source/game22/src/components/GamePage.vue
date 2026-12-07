@@ -393,7 +393,7 @@ onUnmounted(() => {
 .image-slot.correct { border-color: rgba(100,255,150,0.7); background: rgba(50,200,100,0.15); }
 .image-slot.wrong { border-color: rgba(255,100,100,0.7); background: rgba(200,50,50,0.15); animation: shake 0.3s ease-out; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-1vmin)} 75%{transform:translateX(1vmin)} }
-.image-slot img { width: 90%; height: 90%; object-fit: contain; }
+.image-slot img { width: 98%; height: 98%; object-fit: contain; }
 .slot-label {
   position: absolute; bottom: 0; left: 0; right: 0;
   text-align: center; font-size: 2vmin; font-weight: 700; padding: 0.4vmin;
@@ -406,7 +406,7 @@ onUnmounted(() => {
   padding: 1.5vmin 3vmin; flex-shrink: 0; width: 100%;
 }
 .word-card {
-  padding: 1.5vmin 3.5vmin; font-size: clamp(1.8vmin, 2.5vmin, 3vmin); font-weight: 700;
+  padding: 1.5vmin 3.5vmin; font-size: clamp(17px, 3.2vmin, 28px); font-weight: 700;
   background: linear-gradient(135deg, #1a6bb5, #2d9cdb);
   border: 0.2vmin solid rgba(100,200,255,0.5); border-radius: 1.5vmin;
   color: #fff; cursor: grab; transition: all 0.2s; user-select: none;
@@ -445,4 +445,14 @@ onUnmounted(() => {
 .cbtn.cancel:hover { background: rgba(255,255,255,0.2); }
 .cbtn.confirm { background: linear-gradient(135deg, #1a6bb5, #2d9cdb); border: 0.2vmin solid rgba(100,200,255,0.4); color: #fff; }
 .cbtn.confirm:hover { background: linear-gradient(135deg, #2080cc, #3aafe8); }
+
+.game-page { background: linear-gradient(145deg, #fff8dd, #fff1c8); }
+.hud-item, .hud-val, .instruction { color: #5f431f; }
+.image-slot { background: #fffdf6; border-color: #d6b574; }
+.image-slot:hover { background: #fff8e4; }
+
+
+.game-rule { color: #5f431f; }
+.back-btn { background: #7d5726; color: #fff; }
+
 </style>

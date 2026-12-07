@@ -74,14 +74,19 @@ function readTutorial(force = false) {
   if (!tutorial) return
   const screenText = document.body.innerText || ''
   const language = trainingLanguage()
+  const stepClip = document.querySelector('[data-training-clip]')?.dataset.trainingClip
   const clip = tutorialOpen
-    ? tutorial.steps.find(step => screenText.includes(language === 'en' ? step.enAnchor : step.anchor))?.clip || tutorial.overview
+    ? stepClip || tutorial.steps.find(step => screenText.includes(language === 'en' ? step.enAnchor : step.anchor))?.clip || tutorial.overview
     : tutorial.overview
   const key = language + '/' + clip
   if (!force && key === lastTutorialClip) return
   lastTutorialClip = key
   cancelVoice()
   voice = play(clip)
+}
+
+export function playQuestionClip(clip, previous) {
+  return play(clip, previous)
 }
 
 export function replayInstructions() {

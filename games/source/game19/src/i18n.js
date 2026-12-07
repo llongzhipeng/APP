@@ -1,5 +1,6 @@
 const messages = {
   zh: {
+    chooseAssociation: "观察左侧的图片，直接点选右侧最有关联的一张",
     appTitle: '联想大师',
     appSubtitle: '记忆能力训练',
     startGame: '开始游戏',
@@ -54,12 +55,13 @@ const messages = {
       { level: 1, rule: '根据属性配对图片', grid: '2×2', pairs: 2, difficulty: '简单', coeff: 1 },
       { level: 2, rule: '根据属性配对图片', grid: '3×3', pairs: 3, difficulty: '简单', coeff: 1.5 },
       { level: 3, rule: '根据属性配对图片', grid: '3×3', pairs: 3, difficulty: '中等', coeff: 2 },
-      { level: 4, rule: '根据属性配对图片', grid: '4×4', pairs: 4, difficulty: '中等', coeff: 2.5 },
-      { level: 5, rule: '根据属性配对图片', grid: '4×4', pairs: 4, difficulty: '复杂', coeff: 3 },
-      { level: 6, rule: '根据属性配对图片', grid: '5×5', pairs: 5, difficulty: '复杂', coeff: 3.5 },
+      { level: 4, rule: '根据示例点选关联图片', grid: '4×4', pairs: 4, difficulty: '中等', coeff: 2.5 },
+      { level: 5, rule: '根据示例点选关联图片', grid: '4×4', pairs: 4, difficulty: '复杂', coeff: 3 },
+      { level: 6, rule: '根据示例点选关联图片', grid: '5×5', pairs: 5, difficulty: '复杂', coeff: 3.5 },
     ],
   },
   en: {
+    chooseAssociation: "Look at the picture on the left and tap the best match on the right",
     appTitle: 'Association Master',
     appSubtitle: 'Memory Training',
     startGame: 'Start Game',
@@ -114,9 +116,9 @@ const messages = {
       { level: 1, rule: 'Match images by association', grid: '2×2', pairs: 2, difficulty: 'Simple', coeff: 1 },
       { level: 2, rule: 'Match images by association', grid: '3×3', pairs: 3, difficulty: 'Simple', coeff: 1.5 },
       { level: 3, rule: 'Match images by association', grid: '3×3', pairs: 3, difficulty: 'Medium', coeff: 2 },
-      { level: 4, rule: 'Match images by association', grid: '4×4', pairs: 4, difficulty: 'Medium', coeff: 2.5 },
-      { level: 5, rule: 'Match images by association', grid: '4×4', pairs: 4, difficulty: 'Complex', coeff: 3 },
-      { level: 6, rule: 'Match images by association', grid: '5×5', pairs: 5, difficulty: 'Complex', coeff: 3.5 },
+      { level: 4, rule: 'Tap the picture associated with the example', grid: '4×4', pairs: 4, difficulty: 'Medium', coeff: 2.5 },
+      { level: 5, rule: 'Tap the picture associated with the example', grid: '4×4', pairs: 4, difficulty: 'Complex', coeff: 3 },
+      { level: 6, rule: 'Tap the picture associated with the example', grid: '5×5', pairs: 5, difficulty: 'Complex', coeff: 3.5 },
     ],
   },
 }

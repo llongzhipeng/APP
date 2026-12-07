@@ -606,7 +606,6 @@ export default {
       this.roundClickable = true
       this.roundStartTime = performance.now()
 
-      this.playRoundVoice()
 
       const displayMs = this.randRange(diff.displayTime[0], diff.displayTime[1]) * 1000
       const clickMs = diff.clickTime * 1000
@@ -675,17 +674,6 @@ export default {
       this.feedbackTimer = setTimeout(() => { this.feedback = null }, 700)
     },
 
-    playRoundVoice() {
-      const src = this.lang === 'en' ? resolveVoice('/voice/english/1.mp3') : resolveVoice('/voice/chinese/1.mp3')
-      try {
-        this.stopVoice()
-        const a = new Audio(src)
-        a.volume = 1.0
-        this.voiceAudio = a
-        const p = a.play()
-        if (p && typeof p.catch === 'function') p.catch(() => {})
-      } catch (e) { /* ignore */ }
-    },
 
     stopVoice() {
       if (this.voiceAudio) {

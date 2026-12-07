@@ -118,6 +118,11 @@ let gameTimer = null
 let feedbackTimer = null
 let vhHandler = null
 let pausedAt = 0
+let lastTemplate
+function nextTemplate() {
+  lastTemplate = randItem(TYPES.filter(type => type !== lastTemplate))
+  return lastTemplate
+}
 
 function rand(n) { return Math.floor(Math.random() * n) }
 function randItem(arr) { return arr[rand(arr.length)] }
@@ -139,13 +144,42 @@ function randomFlip() {
   return randItem(flips)
 }
 
+const ILLUSTRATIONS = [
+  '<rect x="46" y="45" width="68" height="49" rx="13"/><path d="M63 94l17 21 17-21z"/>',
+  '<path d="M32 82l48-42 48 42v32H32z"/><rect x="68" y="87" width="24" height="28" fill="#f4c889"/>',
+  '<ellipse cx="80" cy="80" rx="48" ry="24"/><path d="M42 82L22 59v45z"/>',
+  '<path d="M80 31l16 33 37 5-26 25 6 36-33-17-33 17 6-36-26-25 37-5z"/>',
+]
+const PALETTES = ['#395d9e', '#5a417d', '#267255', '#aa4d36']
+function illustratedRound(level) {
+  const design = rand(ILLUSTRATIONS.length)
+  const primary = rand(PALETTES.length)
+  const difference = rand(3)
+  const card = isOdd => {
+    const tint = PALETTES[(primary + (isOdd && level <= 3 ? 1 : 0)) % PALETTES.length]
+    const image = ILLUSTRATIONS[(design + (isOdd && level === 1 ? 1 : 0)) % ILLUSTRATIONS.length]
+    const spots = [61, 80, 99].map((x, i) => {
+      const changed = isOdd && level > 1 && i === difference
+      const radius = changed ? (level >= 5 ? 6 : 3) : 8
+      return `<circle cx="${x}" cy="79" r="${radius}" fill="#ffdfb1"/>`
+    }).join('')
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="18" fill="#f3f6ff"/><g fill="${tint}">${image}</g>${spots}</svg>`
+    return { src: 'data:image/svg+xml,' + encodeURIComponent(svg), isOdd, transform: null, result: null }
+  }
+  return shuffle([card(false), card(false), card(false), card(true)])
+}
+
 function buildCards() {
   const d = difficulty.value
+  if (roundKey.value % 3 === 0) {
+    cards.value = illustratedRound(d)
+    return
+  }
   let newCards = []
 
   if (d === 1) {
     // 3 same type template + 1 different type template
-    const mainType = randItem(TYPES)
+    const mainType = nextTemplate()
     const otherTypes = TYPES.filter(t => t !== mainType)
     const oddType = randItem(otherTypes)
     const mainSrc = imgPath(mainType, null, '1.png')
@@ -157,7 +191,7 @@ function buildCards() {
       { src: oddSrc, isOdd: true, transform: null, result: null },
     ]
   } else if (d === 2) {
-    const mainType = randItem(TYPES)
+    const mainType = nextTemplate()
     const otherTypes = TYPES.filter(t => t !== mainType)
     const oddType = randItem(otherTypes)
     const mainSrc = imgPath(mainType, null, '1.png')
@@ -171,7 +205,7 @@ function buildCards() {
     ]
   } else if (d === 3) {
     // 3 same template + 1 from Many_differences
-    const type = randItem(TYPES)
+    const type = nextTemplate()
     const mainSrc = imgPath(type, null, '1.png')
     const n = DIFF_COUNTS.Many_differences
     const oddFile = `${rand(n) + 1}.png`
@@ -186,7 +220,7 @@ function buildCards() {
     // d = 4,5,6 → Three_difference, Two_difference, One_difference
     const folderMap = { 4: 'Three_difference', 5: 'Two_difference', 6: 'One_difference' }
     const folder = folderMap[d]
-    const type = randItem(TYPES)
+    const type = nextTemplate()
     const mainSrc = imgPath(type, null, '1.png')
     const n = DIFF_COUNTS[folder]
     const oddFile = `${rand(n) + 1}.png`
@@ -199,6 +233,10 @@ function buildCards() {
     ]
   }
 
+  if (d >= 3) {
+    const flip = randItem([null, 'scaleX(-1)'])
+    for (const card of newCards) card.transform = flip
+  }
   cards.value = shuffle(newCards)
 }
 

@@ -261,13 +261,7 @@
   },
   "game23": {
     "overview": "game23",
-    "steps": [
-      {
-        "anchor": "挂锁上有形状镂空的锁孔，选择钥匙齿板形状与锁孔一致的那把",
-        "clip": "game23-step-1",
-        "enAnchor": "The padlock has shape keyholes. Pick the key whose bit shape matches."
-      }
-    ]
+    "steps": []
   },
   "game24": {
     "overview": "game24",
@@ -778,13 +772,7 @@
   },
   "newG45": {
     "overview": "newG45",
-    "steps": [
-      {
-        "anchor": "游戏中，请从四个选项中选出正确的展开图案。",
-        "clip": "newG45-step-1",
-        "enAnchor": "In the game, choose the correct unfolded pattern from four options."
-      }
-    ]
+    "steps": []
   },
   "newG46": {
     "overview": "newG46",

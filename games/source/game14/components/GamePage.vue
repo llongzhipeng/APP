@@ -105,7 +105,8 @@ export default {
 </script>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from '@vue/composition-api'
+import { playQuestionClip } from '@/audio/cues.js'
+import { watch, ref, computed, onMounted, onUnmounted } from '@vue/composition-api'
 import { levelConfig, generateQuestion, saveHistory } from '../utils/gameData.js'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 import { leavePbGameWindow, shouldShowPbBatchSkip, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
@@ -165,6 +166,10 @@ const showReturnConfirm = ref(false)
 const questionKey = ref(0)
 
 const question = computed(() => questionHistory.value[currentQuestionIndex.value] || null)
+let questionVoice
+watch(question, value => {
+  if (value?.type === 'oddone') questionVoice = playQuestionClip('odd-question', questionVoice)
+})
 
 // Stats
 const totalAnswered = ref(0)
@@ -362,6 +367,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  questionVoice?.pause()
   if (mainInterval) clearInterval(mainInterval)
   if (feedbackTimer) clearTimeout(feedbackTimer)
 })

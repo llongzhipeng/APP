@@ -25,29 +25,29 @@ const difficultyConfig = [
 
 // 商品列表 - 包含图片路径和价格范围
 // const itemsConfig = [
-//   { id: 1, name: 'beverage', image: '../public/image/item/Beverage.png', priceRange: [2, 10] },
-//   { id: 2, name: 'broccoli', image: '../public/image/item/Broccoli.png', priceRange: [2, 10] },
-//   { id: 3, name: 'chocolate', image: '../public/image/item/Chocolate.png', priceRange: [2, 10] },
-//   { id: 4, name: 'cola', image: '../public/image/item/Cola.png', priceRange: [2, 10] },
-//   { id: 5, name: 'cookie', image: '../public/image/item/Cookie.png', priceRange: [2, 10] },
-//   { id: 6, name: 'edibleOil', image: '../public/image/item/Edible_oil.png', priceRange: [30, 50] },
-//   { id: 7, name: 'egg', image: '../public/image/item/egg.png', priceRange: [2, 10] },
-//   { id: 8, name: 'milk', image: '../public/image/item/Milk.png', priceRange: [2, 10] },
-//   { id: 9, name: 'plate', image: '../public/image/item/Plate.png', priceRange: [2, 10] },
-//   { id: 10, name: 'rice', image: '../public/image/item/Rice.png', priceRange: [30, 50] }
+//   { id: 1, name: 'beverage', image: '../public/image/item/Beverage.png', priceRange: [2, 9] },
+//   { id: 2, name: 'broccoli', image: '../public/image/item/Broccoli.png', priceRange: [2, 9] },
+//   { id: 3, name: 'chocolate', image: '../public/image/item/Chocolate.png', priceRange: [2, 9] },
+//   { id: 4, name: 'cola', image: '../public/image/item/Cola.png', priceRange: [2, 9] },
+//   { id: 5, name: 'cookie', image: '../public/image/item/Cookie.png', priceRange: [2, 9] },
+//   { id: 6, name: 'edibleOil', image: '../public/image/item/Edible_oil.png', priceRange: [5, 9] },
+//   { id: 7, name: 'egg', image: '../public/image/item/egg.png', priceRange: [2, 9] },
+//   { id: 8, name: 'milk', image: '../public/image/item/Milk.png', priceRange: [2, 9] },
+//   { id: 9, name: 'plate', image: '../public/image/item/Plate.png', priceRange: [2, 9] },
+//   { id: 10, name: 'rice', image: '../public/image/item/Rice.png', priceRange: [5, 9] }
 // ]
 // 商品列表 - 包含图片路径和价格范围
 const itemsConfig = [
-  { id: 1, name: 'beverage', image: itemImages.beverage, priceRange: [2, 10] },
-  { id: 2, name: 'broccoli', image: itemImages.broccoli, priceRange: [2, 10] },
-  { id: 3, name: 'chocolate', image: itemImages.chocolate, priceRange: [2, 10] },
-  { id: 4, name: 'cola', image: itemImages.cola, priceRange: [2, 10] },
-  { id: 5, name: 'cookie', image: itemImages.cookie, priceRange: [2, 10] },
-  { id: 6, name: 'edibleOil', image: itemImages.edibleOil, priceRange: [30, 50] },
-  { id: 7, name: 'egg', image: itemImages.egg, priceRange: [2, 10] },
-  { id: 8, name: 'milk', image: itemImages.milk, priceRange: [2, 10] },
-  { id: 9, name: 'plate', image: itemImages.plate, priceRange: [2, 10] },
-  { id: 10, name: 'rice', image: itemImages.rice, priceRange: [30, 50] }
+  { id: 1, name: 'beverage', image: itemImages.beverage, priceRange: [2, 9] },
+  { id: 2, name: 'broccoli', image: itemImages.broccoli, priceRange: [2, 9] },
+  { id: 3, name: 'chocolate', image: itemImages.chocolate, priceRange: [2, 9] },
+  { id: 4, name: 'cola', image: itemImages.cola, priceRange: [2, 9] },
+  { id: 5, name: 'cookie', image: itemImages.cookie, priceRange: [2, 9] },
+  { id: 6, name: 'edibleOil', image: itemImages.edibleOil, priceRange: [5, 9] },
+  { id: 7, name: 'egg', image: itemImages.egg, priceRange: [2, 9] },
+  { id: 8, name: 'milk', image: itemImages.milk, priceRange: [2, 9] },
+  { id: 9, name: 'plate', image: itemImages.plate, priceRange: [2, 9] },
+  { id: 10, name: 'rice', image: itemImages.rice, priceRange: [5, 9] }
 ]
 
 

@@ -217,4 +217,14 @@ export default {
     border-radius: 0.9rem;
   }
 }
+
+.home-screen { background: #eaf4fa; }
+
+
+.home-screen .bg-image { opacity: .12; }
+
+
+.bg-overlay { background: linear-gradient(180deg, #eaf4fa96, #e1eef9d9); }
+.game-title, .game-subtitle, .lang-btn { color: #183e5d; }
+
 </style>

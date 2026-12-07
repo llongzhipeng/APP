@@ -347,25 +347,16 @@ export default {
     genQ() {
       const lv = this.lv
       const isBlock = !lv.end
-      let fn, len, startN
-      if (lv.type===1) {
-        startN = isBlock ? 1 : Math.floor(Math.random()*5)+1
-        len = lv.end ? 4 : 5
-        fn = i => (startN+i)*2
-      } else if (lv.type===2) {
-        startN = isBlock ? 1 : Math.floor(Math.random()*5)+1
-        len = 5
-        fn = i => (startN+i)*2+1
-      } else {
-        if (isBlock) {
-          startN = 1
-          len = 3
-        } else {
-          startN = Math.floor(Math.random()*3)+1
-          len = 5
-        }
-        fn = i => (startN+i)*7
-      }
+      const maxStart = lv.type === 3 ? 4 : 6
+      const starts = Array.from({ length: maxStart }, (_, index) => index + 1)
+      const stride = lv.type === 3 ? 7 : 2
+      const offset = lv.type === 2 ? 1 : 0
+      const len = lv.type === 3 && isBlock ? 3 : lv.type === 1 && lv.end ? 4 : 5
+      const previous = this.currentQ
+      const available = starts.filter(n => !previous || previous.seq.length !== len ||
+        previous.seq[0] !== n * stride + offset || previous.seq[1] - previous.seq[0] !== stride)
+      const startN = available[Math.floor(Math.random() * available.length)]
+      const fn = i => (startN + i) * stride + offset
       const seq = Array.from({length:len},(_,i)=>fn(i))
       const mi = lv.end ? len-1 : Math.floor(len/2)
       const answer = seq[mi]

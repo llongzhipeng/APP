@@ -34,13 +34,14 @@
       class="play-area"
       ref="area"
       @mousemove="onMove"
-      @touchmove.prevent="onTouchMove"
-      @touchstart.prevent="onTouchMove"
+      @pointerdown="onStarPointer"
     >
       <img
         v-for="s in stars"
         :key="s.id"
         class="star"
+        :class="{ 'tap-star': tapMode }"
+        :data-star-id="s.id"
         :src="s.happy ? imgHappy : imgSad"
         :style="{
           left: s.x + 'px',
@@ -51,7 +52,7 @@
       />
 
       <div
-        v-if="running && !paused"
+        v-if="running && !paused && !tapMode"
         class="basket"
         :style="{
           left: basketX + 'px',
@@ -187,6 +188,7 @@ export default {
       idCounter: 1,
 
       voiceAudio: null,
+      tapMode: navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches,
 
       // Top Y below the HUD bar - stars enter from here
       spawnTopY: 0
@@ -214,6 +216,7 @@ export default {
     window.removeEventListener('resize', this.resize)
     window.removeEventListener('keydown', this.onKey)
     cancelAnimationFrame(this.rafId)
+    clearTimeout(this.countdownTimer)
     if (this.diffBannerTimer) clearTimeout(this.diffBannerTimer)
     if (this.voiceAudio) { try { this.voiceAudio.pause() } catch(e){} }
   },
@@ -263,7 +266,7 @@ export default {
       this.difficultyLevel = getBatchStartDifficultyForGame(GAME_TYPE) // 重开起始难度
       this.countdown = 3
       const tick = () => {
-        setTimeout(() => {
+        this.countdownTimer = setTimeout(() => {
           this.countdown--
           if (this.countdown < 0) {
             this.countdown = null
@@ -313,7 +316,7 @@ export default {
           this.respawnAtTop(s)
         }
       }
-      this.checkCollisions()
+      if (!this.tapMode) this.checkCollisions()
       if (this.time - this.windowStart >= 60000) {
         this.evaluateDifficultyWindow()
         this.windowStart = this.time
@@ -456,16 +459,19 @@ export default {
       this.diffBannerTimer = setTimeout(() => { this.diffBanner = null }, 2200)
     },
     onMove(e) {
-      if (!this.running || this.paused) return
+      if (this.tapMode || !this.running || this.paused) return
       const rect = this.$refs.area.getBoundingClientRect()
       this.moveBasketTo(e.clientX - rect.left, e.clientY - rect.top)
     },
-    onTouchMove(e) {
-      if (!this.running || this.paused) return
-      const t0 = e.touches && e.touches[0]
-      if (!t0) return
-      const rect = this.$refs.area.getBoundingClientRect()
-      this.moveBasketTo(t0.clientX - rect.left, t0.clientY - rect.top)
+    onStarPointer(e) {
+      if (!this.running || this.paused || (e.pointerType !== 'touch' && !this.tapMode)) return
+      this.tapMode = true
+      const id = Number(e.target.dataset.starId)
+      const star = this.stars.find(item => item.id === id)
+      if (!star) return
+      this.onStarHit(star)
+      this.stars = this.stars.filter(item => item.id !== id)
+      this.rebalanceStars()
     },
     moveBasketTo(x, y) {
       this.basketX = Math.max(0, Math.min(this.w - this.basketW, x - this.basketW / 2))
@@ -543,6 +549,7 @@ export default {
   filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55));
   will-change: transform, left, top;
 }
+.star.tap-star { pointer-events: auto; touch-action: none; }
 .basket {
   position: absolute;
   pointer-events: none;

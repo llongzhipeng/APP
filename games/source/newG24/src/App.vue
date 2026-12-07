@@ -86,8 +86,7 @@
                  ref="miziInner"
                  @dragover.prevent
                  @drop="onDropAuto($event)">
-              <!-- 记忆阶段：整字实心；答题阶段：同一个字变轮廓，
-                   拖对哪半就把那半染成黑色（按字的偏旁分界比例，不是几何 50%） -->
+              <!-- 答题时只显示已拼对的部分。 -->
               <div v-if="q" class="mizi-char"
                    :class="{
                      outline: phase !== 'memorize',
@@ -813,14 +812,11 @@ html, body, #app {
   transition: color .35s ease, -webkit-text-stroke-color .35s ease;
   line-height: 1; user-select: none;
 }
-/* 答题阶段：整字变成灰色轮廓（同一个 glyph、同一个位置、同一个字号，跟原字一模一样，只是变轮廓） */
+/* 答题开始时米字格为空。 */
 .mizi-char.outline {
   color: transparent;
-  -webkit-text-stroke: 2px #888;
-  text-stroke: 2px #888;
-  transition: color .3s ease, -webkit-text-stroke-color .3s ease;
 }
-/* 拖对左半：按 --split（每字自适应的偏旁分界比例）把左侧染黑，右侧仍为轮廓 */
+/* 拖对左半：按 --split（每字自适应的偏旁分界比例）把左侧染黑，右侧保持为空 */
 .mizi-char.outline.fill-left {
   background-image: linear-gradient(to right,
     #222 0, #222 var(--split, 50%),

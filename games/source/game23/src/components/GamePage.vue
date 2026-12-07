@@ -103,6 +103,7 @@
 </template>
 
 <script setup>
+import { playQuestionClip } from '@/audio/cues.js'
 import { ref, computed, onMounted, onUnmounted } from '@vue/composition-api'
 import messages from '../i18n.js'
 import LockSvg from './LockSvg.vue'
@@ -277,7 +278,9 @@ function nextQuestion() {
   startMemorize()
 }
 
+let questionVoice
 function startMemorize() {
+  questionVoice?.pause()
   clearInterval(memorizeTimer)
   memorizing.value = true
   memorizeLeft.value = Math.ceil(MEMORIZE_MS / 1000)
@@ -290,6 +293,7 @@ function startMemorize() {
       memorizing.value = false
       // reaction time starts when keys become selectable
       trialStart = Date.now()
+      questionVoice = playQuestionClip('key-question', questionVoice)
     }
   }, 100)
 }
@@ -399,6 +403,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  questionVoice?.pause()
   clearInterval(mainTimer)
   clearInterval(memorizeTimer)
 })

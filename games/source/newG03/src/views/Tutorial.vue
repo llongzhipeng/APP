@@ -1,5 +1,5 @@
 <template>
-  <div class="tutorial-screen">
+  <div class="tutorial-screen" :data-training-clip="'newG03-step-' + (step + 1)">
     <!-- Big pond stage: shows ducks INSIDE the pond area (matching background image) -->
     <div class="tut-stage">
       <div class="tut-pond-zone">

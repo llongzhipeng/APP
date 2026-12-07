@@ -369,7 +369,7 @@ export default {
 .item-card:hover { transform: scale(1.05); border-color: rgba(100,180,255,0.4); background: rgba(100,180,255,0.1); }
 .item-card.correct { border-color: #4caf50; background: rgba(76,175,80,0.25); pointer-events: none; }
 .item-card.wrong { border-color: #f44336; background: rgba(244,67,54,0.25); pointer-events: none; }
-.item-card img { width: 80%; height: 80%; object-fit: contain; }
+.item-card img { width: 97%; height: 97%; object-fit: contain; }
 
 .target-bar {
   width: 100%; padding: 1.5vmin 3vmin;
@@ -381,7 +381,7 @@ export default {
 .target-imgs { display: flex; gap: 3vmin; justify-content: center; }
 .target-img-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.5vmin; }
 .target-label { color: #64b4ff; font-size: 1.8vmin; font-weight: 700; }
-.target-img { width: 16vmin; height: 16vmin; object-fit: contain; background: rgba(255,255,255,0.12); border-radius: 2vmin; padding: 0.8vmin; border: 0.3vmin solid rgba(100,180,255,0.4); }
+.target-img { width: 18vmin; height: 18vmin; object-fit: contain; background: rgba(255,255,255,0.12); border-radius: 2vmin; padding: 0.8vmin; border: 0.3vmin solid rgba(100,180,255,0.4); }
 
 .feedback {
   position: fixed; top: 40%; left: 50%; transform: translate(-50%,-50%);
@@ -407,4 +407,9 @@ export default {
   background: rgba(20,60,100,0.8); border: 0.2vmin solid rgba(100,180,255,0.3); color: #c8e0ff;
 }
 .confirm-btns button:first-child { background: linear-gradient(135deg,#1a5fa8,#2e8fd4); }
+
+.game-page { background: linear-gradient(145deg, #eefaf2, #e1f2e8); }
+.hud-item, .target-label { color: #234e3b; }
+.item-card, .target-img { background: #fff; border-color: #a4c4af; }
+
 </style>

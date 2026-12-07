@@ -58,9 +58,9 @@
             </div>
             <div v-else class="tut-step">
               <div class="demo-opts">
-                <button class="opt-btn demo-sel">{{ t('tutItem1') }}</button>
-                <button class="opt-btn demo-sel">{{ t('tutItem2') }}</button>
-                <button class="opt-btn">{{ t('tutItem3') }}</button>
+                <button class="opt-btn demo-sel" :aria-label="t('tutItem1')"><span class="food-picture" aria-hidden="true">🍜</span></button>
+                <button class="opt-btn demo-sel" :aria-label="t('tutItem2')"><span class="food-picture" aria-hidden="true">🍕</span></button>
+                <button class="opt-btn" :aria-label="t('tutItem3')"><span class="food-picture" aria-hidden="true">🍔</span></button>
               </div>
               <p class="tut-hint">{{ t('tut3') }}</p>
             </div>
@@ -115,7 +115,9 @@
               :class="{ sel: picked.includes(o.key), ok: resultMap[o.key]==='ok', err: resultMap[o.key]==='err', miss: resultMap[o.key]==='miss' }"
               :disabled="showFb"
               @click="pick(o.key)"
-            >{{ o.name }}</button>
+              :aria-label="o.name"
+              :title="o.name"
+            ><span class="food-picture" aria-hidden="true">{{ o.e }}</span></button>
           </div>
           <div v-if="!ordering && opts.length" class="progress">
             {{ t('progress') }}: {{ picked.length }} / {{ order.length }}
@@ -155,6 +157,7 @@
 </template>
 
 <script>
+import { playQuestionClip } from '@/audio/cues.js'
 import { resolveImage, resolveVoice } from './assets'
 import { resolveArchiveId, submitPbGameEndRecord, toPbGameSeconds } from '@/views/game/utils/pbGameAppHelper'
 import { applyBatchTutorialEntry, afterBatchTutorial, getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
@@ -313,6 +316,21 @@ export default {
       this.voiceAudio = a
       a.play().catch(() => {})
     },
+    speakDish(index) {
+      this.voiceAudio = playQuestionClip('dish-' + index, this.voiceAudio)
+      const audio = this.voiceAudio
+      return new Promise(resolve => {
+        const finish = () => {
+          clearTimeout(limit)
+          audio.removeEventListener('ended', finish)
+          audio.removeEventListener('error', finish)
+          resolve()
+        }
+        const limit = setTimeout(finish, 2600)
+        audio.addEventListener('ended', finish)
+        audio.addEventListener('error', finish)
+      })
+    },
     stopVoice() {
       if (this.voiceAudio) {
         try { this.voiceAudio.pause(); this.voiceAudio.currentTime = 0 } catch(e) {}
@@ -388,13 +406,13 @@ export default {
       this.order = chosen.map(f => f[this.lang])
       // ordering animation
       this.ordering = true
-      this.playVoice(1)
       const isPaused = () => this.paused
       await sleep(400, isPaused)
       if (this.page !== 'playing') return
       for (const f of chosen) {
         this.bubble = this.bubble ? `${this.bubble}、${f[this.lang]}` : f[this.lang]
-        await sleep(1100, isPaused)
+        await this.speakDish(FOODS.indexOf(f))
+        await sleep(250, isPaused)
         if (this.page !== 'playing') return
       }
       // keep the full order visible briefly before switching to selection
@@ -893,4 +911,5 @@ body { background: #16213e; font-family: sans-serif; overflow: hidden; }
     border-radius: 14px;
   }
 }
+.food-picture { display: block; font-size: clamp(36px, 6vmin, 66px); line-height: 1.2; }
 </style>

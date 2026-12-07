@@ -136,7 +136,7 @@
             <span v-for="(s,i) in tutorSteps" :key="i" class="dot" :class="{on: i===tutorStep}"/>
           </div>
         </div>
-        <div class="tutor-demo">
+        <div class="tutor-demo" :data-training-clip="'newG45-step-' + (tutorStep + 1)">
           <div class="demo-scene">
             <template v-for="(item, idx) in tutorCurrent.papers">
               <div class="demo-paper" :key="'p'+idx">

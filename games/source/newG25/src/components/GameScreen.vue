@@ -87,27 +87,13 @@
       <span class="hint-txt">{{ t.tips }}</span>
     </div>
 
-    <!-- Side switch-glove button (tablet-friendly) -->
-    <button v-if="availableColors.length > 1" class="switch-btn"
-            :style="{ '--sc': activeColor.hex, '--sc2': darken(activeColor.hex) }"
-            @click.stop="switchColor">
-      <div class="switch-icon">
-        <svg viewBox="0 0 200 220">
-          <path fill="#f0e8d5" d="M55 175 L145 175 L150 210 L50 210 Z"/>
-          <path :fill="activeColor.hex" d="M60 30 Q60 10 100 10 Q170 10 170 60 L170 110 Q170 140 155 155 L155 175 L45 175 L45 155 Q30 140 30 110 L30 60 Q30 30 60 30 Z M45 100 Q20 95 22 125 Q24 150 45 145 Z"/>
-          <ellipse cx="80" cy="55" rx="16" ry="24" fill="#fff" opacity=".22"/>
-        </svg>
-        <div class="switch-arrows">⇄</div>
-      </div>
-      <div class="switch-label">{{ t.switchColor || 'SWITCH' }}</div>
-      <div class="switch-dots">
-        <span v-for="(c, i) in availableColors" :key="c.key"
-              class="sw-dot" :class="{on: i===activeColorIdx}"
-              :style="{ background: c.hex }"></span>
-      </div>
-    </button>
+    <div class="hand-controls">
+      <button type="button" class="hand blue" :aria-pressed="activeColor.key === 'blue'"
+              @click="selectHand('blue')">{{ t.leftHand }}</button>
+      <button type="button" class="hand red" :aria-pressed="activeColor.key === 'red'"
+              @click="selectHand('red')">{{ t.rightHand }}</button>
+    </div>
 
-    <!-- Glove cursor -->
     <div class="glove-cursor" :style="{ left: mouse.x+'px', top: mouse.y+'px' }" :class="{punch: punching}">
       <svg viewBox="0 0 200 220" width="100%" height="100%">
         <defs>
@@ -142,7 +128,8 @@
 </template>
 
 <script>
-import { getDifficulty, COLOR_POOL, pickColors, shuffle } from '../utils/config'
+import { playQuestionClip } from '@/audio/cues.js'
+import { getDifficulty, COLOR_POOL, shuffle } from '../utils/config'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 
 const GAME_TYPE = 'qjyx'
@@ -179,9 +166,9 @@ export default {
       roundTargetHits: 1,
       punching: false,
       pausedElapsed: 0,
-      currentAudio: null,
+      handVoice: null,
       pendingLevelChangeVoice: false,
-      firstAnnounce: true,
+      lastAnnouncedColor: null,
     }
   },
   computed: {
@@ -196,8 +183,10 @@ export default {
     currentLang() { return this.t.lang === 'EN' ? 'zh' : 'en' },
     taskText() {
       const colors = this.currentTargetColors.map(c => c.name[this.currentLang]).join(' / ')
-      if (this.currentLang === 'zh') return `用 ${colors} 拳套打击 ${colors} 靶心`
-      return `HIT the ${colors} target with the ${colors} glove`
+      const target = this.currentTargetColors[0]
+      const hand = target?.key === 'blue' ? this.t.leftHand : this.t.rightHand
+      if (this.currentLang === 'zh') return `用${hand}打击 ${colors} 靶心`
+      return `Hit the ${colors} target with your ${hand}`
     },
     roundPct() {
       const elapsed = Date.now() - this.roundStart
@@ -215,6 +204,7 @@ export default {
     window.addEventListener('keydown', this.onKey)
   },
   beforeDestroy() {
+    this.handVoice?.pause()
     this.cleanup()
     window.removeEventListener('keydown', this.onKey)
   },
@@ -261,59 +251,18 @@ export default {
       this.winCorrect = 0; this.winTotal = 0
       if (changed) this.pendingLevelChangeVoice = true
     },
-    playVoice(track) {
-      try {
-        const dir = this.currentLang === 'zh' ? 'chinese' : 'english'
-        if (this.currentAudio) {
-          this.currentAudio.pause()
-          this.currentAudio.currentTime = 0
-        }
-        const audio = new Audio(`voice/${dir}/${track}.mp3`)
-        this.currentAudio = audio
-        audio.play().catch(() => {})
-        return audio
-      } catch (_) { return null }
-    },
-    playRoundStartVoice() {
-      // Voice track = target color index + 1 (red=1, blue=2, green=3, yellow=4)
-      const targetKey = this.currentTargetColors[0].key
-      const idx = COLOR_POOL.findIndex(c => c.key === targetKey)
-      const track = idx + 1
-      this.playVoice(track)
-    },
     announceRound() {
-      // Play voice ONLY when:
-      //  - first entry to the game (this.firstAnnounce still true), or
-      //  - difficulty just changed (pendingLevelChangeVoice)
-      if (this.pendingLevelChangeVoice) {
+      const color = this.currentTargetColors[0]?.key
+      if (color && (this.lastAnnouncedColor !== color || this.pendingLevelChangeVoice)) {
+        this.lastAnnouncedColor = color
         this.pendingLevelChangeVoice = false
-        this.firstAnnounce = false
-        // Level change: play "switch glove" prompt (5.mp3), then color prompt
-        const audio = this.playVoice(5)
-        if (audio) {
-          const onEnd = () => {
-            audio.removeEventListener('ended', onEnd)
-            this.playRoundStartVoice()
-          }
-          audio.addEventListener('ended', onEnd)
-          setTimeout(() => {
-            audio.removeEventListener('ended', onEnd)
-            if (this.currentAudio === audio) this.playRoundStartVoice()
-          }, 5000)
-        } else {
-          this.playRoundStartVoice()
-        }
-      } else if (this.firstAnnounce) {
-        this.firstAnnounce = false
-        // First entry to the game: play the color prompt only
-        this.playRoundStartVoice()
+        this.handVoice = playQuestionClip('boxing-' + color, this.handVoice)
       }
-      // Otherwise: no voice — level unchanged, not first round → silent
     },
     nextRound() {
       const d = this.diff
       const total = d.gridR * d.gridC
-      const cols = pickColors(d.colors)
+      const cols = [COLOR_POOL.find(c => c.key === 'blue'), COLOR_POOL.find(c => c.key === 'red')]
       this.availableColors = cols
       if (this.activeColorIdx >= cols.length) this.activeColorIdx = 0
 
@@ -408,14 +357,15 @@ export default {
       }
     },
     onMouseMove(e) { this.mouse.x = e.clientX; this.mouse.y = e.clientY },
-    switchColor() {
-      if (this.paused || !this.availableColors.length) return
-      this.activeColorIdx = (this.activeColorIdx + 1) % this.availableColors.length
+    selectHand(color) {
+      if (this.paused) return
+      const index = this.availableColors.findIndex(glove => glove.key === color)
+      if (index >= 0) this.activeColorIdx = index
     },
     onKey(e) {
-      if (e.code === 'Space') {
+      if (e.code === 'KeyA' || e.code === 'KeyD') {
         e.preventDefault()
-        this.switchColor()
+        this.selectHand(e.code === 'KeyA' ? 'blue' : 'red')
       } else if (e.code === 'Escape') this.pause()
     },
     showPopup(x, y, text, kind) {
@@ -428,8 +378,8 @@ export default {
       this.paused = true
       this.pausedElapsed = Date.now() - this.roundStart
       // Pause any voice prompt currently playing
-      if (this.currentAudio) {
-        try { this.currentAudio.pause() } catch (_) {}
+      if (this.handVoice) {
+        try { this.handVoice.pause() } catch (_) {}
       }
     },
     resume() {
@@ -437,8 +387,8 @@ export default {
       // shift roundStart so elapsed carries over
       this.roundStart = Date.now() - this.pausedElapsed
       // Resume the voice prompt from where it left off
-      if (this.currentAudio) {
-        try { this.currentAudio.play().catch(() => {}) } catch (_) {}
+      if (this.handVoice) {
+        try { this.handVoice.currentTime > 0 && !this.handVoice.ended && this.handVoice.play().catch(() => {}) } catch (_) {}
       }
     },
     endNow() { this.finish() },
@@ -457,7 +407,7 @@ export default {
     cleanup() {
       this.running = false
       clearInterval(this.mainTimer); clearInterval(this.minuteTimer); clearTimeout(this.roundTimer)
-      if (this.currentAudio) { try { this.currentAudio.pause() } catch (_) {} this.currentAudio = null }
+      if (this.handVoice) { try { this.handVoice.pause() } catch (_) {} this.handVoice = null }
     }
   }
 }
@@ -750,4 +700,8 @@ export default {
   .switch-btn { left: 1.5vmin; padding: 1.2vmin 0.9vmin; }
 }
 
+ .hand-controls { position: absolute; z-index: 9; bottom: 3.8vmin; inset-inline: 3vmin; display: flex; justify-content: space-between; pointer-events: none; }
+ .hand { pointer-events: auto; min-width: 84px; min-height: 48px; border: 2px solid transparent; border-radius: 12px; color: #fff; font-weight: 800; }
+ .hand.blue { background: #205aab; } .hand.red { background: #b72035; }
+ .hand[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px #22304a; }
 </style>

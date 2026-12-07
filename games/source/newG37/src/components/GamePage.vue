@@ -266,7 +266,6 @@ export default {
     window.removeEventListener('mouseup', this.onRelease)
     window.removeEventListener('touchmove', this.onMove)
     window.removeEventListener('touchend', this.onRelease)
-    if (this._audio) { try { this._audio.pause() } catch (e) {} this._audio = null }
   },
   methods: {
     stopAllTimers() {
@@ -343,19 +342,6 @@ export default {
       this.hoverBin = null
       // 洗牌桶位置，让位置每题都变化
       this.binShuffleSeed = Math.floor(Math.random() * 1e9) + Date.now() % 1000
-      // 每题开始播放语音提示
-      this.playPrompt()
-    },
-    playPrompt() {
-      try {
-        const src = this.lang === 'en' ? 'voice/english/1.mp3' : 'voice/chinese/1.mp3'
-        if (!this._audio) this._audio = new Audio()
-        this._audio.pause()
-        this._audio.src = src
-        this._audio.currentTime = 0
-        const p = this._audio.play()
-        if (p && p.catch) p.catch(() => {}) // 忽略自动播放策略拒绝
-      } catch (e) { /* 忽略 */ }
     },
     shuffleOrder(n, seed) {
       const arr = Array.from({length: n}, (_,i) => i)
