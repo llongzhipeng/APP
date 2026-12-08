@@ -14,15 +14,13 @@
           <div class="tbl-title">▬ 难度分级 / DIFFICULTY LEVELS ▬</div>
           <table>
             <thead><tr>
-              <th>{{ t.level }}</th><th>网格 / Grid</th><th>颜色 / Colors</th>
-              <th>目标 / Targets</th><th>时间 / Time</th><th>系数 / Coef</th>
+              <th>{{ t.level }}</th><th>网格 / Grid</th>
+              <th>单靶时间 / Target time</th><th>系数 / Coef</th>
             </tr></thead>
             <tbody>
               <tr v-for="d in diff" :key="d.level" :class="'lv-'+d.level">
                 <td><span class="badge">Lv.{{ d.level }}</span></td>
-                <td>{{ d.gridR }} × {{ d.gridC }}</td>
-                <td>{{ d.colors }}</td>
-                <td>{{ d.targetCount }}</td>
+                <td>{{ d.gridSize }} × {{ d.gridSize }}</td>
                 <td>{{ d.maxTime }}{{ t.seconds }}</td>
                 <td><b>×{{ d.coef }}</b></td>
               </tr>

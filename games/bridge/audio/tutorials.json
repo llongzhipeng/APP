@@ -497,14 +497,14 @@
     "overview": "newG25",
     "steps": [
       {
-        "anchor": "屏幕中会出现彩色靶心，请注意目标颜色。",
+        "anchor": "每次只有一个靶心在随机位置亮起。",
         "clip": "newG25-step-1",
-        "enAnchor": "Colored targets appear on screen. Note the required color."
+        "enAnchor": "One target appears at a random position. Watch where it lights up."
       },
       {
-        "anchor": "点击对应颜色的靶心即可完成打击。",
+        "anchor": "靶心亮起后，在它消失之前点中靶心。",
         "clip": "newG25-step-2",
-        "enAnchor": "Click the matching target to score a hit."
+        "enAnchor": "Tap the center of the target before it disappears."
       }
     ]
   },

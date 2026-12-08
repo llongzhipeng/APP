@@ -3,26 +3,18 @@
     <!-- Big pond stage: shows ducks INSIDE the pond area (matching background image) -->
     <div class="tut-stage">
       <div class="tut-pond-zone">
-        <!-- Step 0: Ducks appear in pond -->
-        <template v-if="step===0">
-          <img v-for="d in tutDucks" :key="d.id" :src="d.src"
-            class="tut-duck" :style="{left:d.x+'%',top:d.y+'%',width:d.s+'%'}" />
-        </template>
-        <!-- Step 1+: Same ducks + question bubble above -->
-        <template v-else>
-          <img v-for="d in tutDucks" :key="d.id" :src="d.src"
-            class="tut-duck" :style="{left:d.x+'%',top:d.y+'%',width:d.s+'%'}" />
-        </template>
+        <img v-for="d in tutDucks" :key="d.id" :src="d.src"
+          class="tut-duck" :style="{left:d.x+'%',top:d.y+'%',width:d.s+'%'}" />
       </div>
 
       <!-- Overlay UI on top -->
       <div class="tut-overlay">
-        <div v-if="step===1 || step===2 || step===3" class="tut-question-bubble">
-          <img :src="resolveImage('/images/2.png')" class="q-duck" />
+        <div v-if="step > 0" class="tut-question-bubble">
+          <img :src="questionDuck" class="q-duck" />
           <span class="q-text">?</span>
         </div>
 
-        <div v-if="step===2 || step===3" class="tut-answers">
+        <div v-if="step >= 2" class="tut-answers">
           <div v-for="n in [1,2,3,4]" :key="n"
             class="tut-ans-btn"
             :class="{ correct: step===3 && n===2, pulse: step===3 && n===2 }">{{ n }}</div>
@@ -55,6 +47,7 @@ export default {
   data() {
     return {
       step: 0,
+      questionDuck: resolveImage('/images/2.png'),
       // Coordinates are within pond zone (0-100% of pond zone rectangle)
       tutDucks: [
         { id:1, src:resolveImage('/images/2.png'), x:5,  y:15, s:12 },
@@ -133,6 +126,7 @@ export default {
 }
 
 .tut-controls {
+  position: relative; z-index: 1; flex-shrink: 0;
   padding: 2vmin 3vmin 3vmin;
   background: rgba(255,255,255,0.9);
   display: flex; flex-direction: column; align-items: center; gap: 2vmin;
@@ -142,6 +136,7 @@ export default {
 .dot { width: 2vmin; height: 2vmin; border-radius: 50%; background: #ccc; cursor: pointer; }
 .dot.active { background: #4a9eff; }
 .tut-nav { display: flex; gap: 2.5vmin; align-items: center; }
+.tut-nav button { touch-action: manipulation; min-height: 44px; }
 .btn-skip {
   padding: 1.2vmin 3vmin; background: transparent; border: 0.3vmin solid #666;
   border-radius: 3vmin; cursor: pointer; font-size: 2.2vmin; color: #666; font-weight: 700;

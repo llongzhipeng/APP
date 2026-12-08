@@ -23,8 +23,9 @@ export const messages = {
     score: '得分',
     timeLeft: '剩余时间',
     task: '题目要求',
-    hitRed: '请用红色拳套打击红色靶心',
-    hitBlue: '请用蓝色拳套打击蓝色靶心',
+    waitForTarget: '等待靶心出现',
+    hitRed: '请用右手红拳打红靶',
+    hitBlue: '请用左手蓝拳打蓝靶',
     hitGreen: '请用绿色拳套打击绿色靶心',
     hitYellow: '请用黄色拳套打击黄色靶心',
     hitAny: '请用拳击手套打击',
@@ -47,7 +48,7 @@ export const messages = {
     ruleContent: [
       '游戏名称：拳击训练',
       '目标：训练视觉注意力、反应力与定向力。',
-      '玩法：屏幕将出现不同颜色的靶心，请使用相同颜色的拳击手套点击对应的靶心。',
+      '玩法：网格中每次只会随机出现一个靶。左手蓝拳打蓝靶，右手红拳打红靶。',
       '难度：难度会根据你每 60 秒的表现自动调整：正确率 ≥ 90% 升级，< 70% 降级。',
       '评分：难度 1 每题 5 分，其他难度得分 = 5 × 难度系数。'
     ],
@@ -60,9 +61,9 @@ export const messages = {
     boxing: '拳击训练',
     tutorialSteps: [
       { title: '欢迎', desc: '欢迎来到拳击训练！' },
-      { title: '识别靶心', desc: '屏幕中会出现彩色靶心，请注意目标颜色。' },
+      { title: '识别靶心', desc: '每次只有一个靶心在随机位置亮起。' },
       { title: '切换拳套', desc: '点击左手（蓝）或右手（红），再用选定的手击打靶心。' },
-      { title: '出击！', desc: '点击对应颜色的靶心即可完成打击。' }
+      { title: '出击！', desc: '靶心亮起后，在它消失之前点中靶心。' }
     ],
     lang: 'EN',
     seconds: '秒',
@@ -100,9 +101,10 @@ export const messages = {
     score: 'Score',
     timeLeft: 'Time Left',
     task: 'Objective',
+    waitForTarget: 'Wait for the target',
     leftHand: 'Left hand (blue)', rightHand: 'Right hand (red)',
-    hitRed: 'Hit RED targets with the RED glove',
-    hitBlue: 'Hit BLUE targets with the BLUE glove',
+    hitRed: 'Use your right glove for the red target',
+    hitBlue: 'Use your left glove for the blue target',
     hitGreen: 'Hit GREEN targets with the GREEN glove',
     hitYellow: 'Hit YELLOW targets with the YELLOW glove',
     hitAny: 'Match glove color to hit the target',
@@ -125,7 +127,7 @@ export const messages = {
     ruleContent: [
       'Name: Boxing Attention Trainer',
       'Goal: Train visual attention, reaction and orientation.',
-      'How to play: Colored targets appear on screen. Use the matching-color glove to hit them.',
+      'How to play: One target appears in a random square. Use the blue left glove for blue and the red right glove for red.',
       'Difficulty: Adjusts every 60s — ≥90% accuracy upgrades, <70% downgrades.',
       'Scoring: Level 1 gives 5 points per hit; higher levels multiply by difficulty coefficient.'
     ],
@@ -138,9 +140,9 @@ export const messages = {
     boxing: 'Boxing',
     tutorialSteps: [
       { title: 'Welcome', desc: 'Welcome to Boxing Trainer!' },
-      { title: 'Spot Targets', desc: 'Colored targets appear on screen. Note the required color.' },
+      { title: 'Spot Targets', desc: 'One target appears at a random position. Watch where it lights up.' },
       { title: 'Switch Glove', desc: 'Choose the left hand for blue or the right hand for red before hitting the target.' },
-      { title: 'Strike!', desc: 'Click the matching target to score a hit.' }
+      { title: 'Strike!', desc: 'Tap the center of the target before it disappears.' }
     ],
     lang: '中',
     seconds: 's',
