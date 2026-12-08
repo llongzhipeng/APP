@@ -49,9 +49,11 @@
       <div class="grid-frame">
         <div class="grid" :style="gridStyle">
           <div v-for="(cell, index) in cells" :key="index" class="cell">
-            <button v-if="cell.color && !cell.hit" type="button" class="target"
-                    :data-color="cell.color.key" :aria-label="t.targetLabels[cell.color.key]"
-                    :style="{ '--c': cell.color.hex, '--c2': darken(cell.color.hex) }"
+            <button type="button" class="target"
+                    :disabled="!cell.color || cell.hit" :class="{ lit: cell.color && !cell.hit }"
+                    :data-color="cell.hit ? null : cell.color?.key"
+                    :aria-label="cell.color && !cell.hit ? t.targetLabels[cell.color.key] : t.inactiveTarget"
+                    :style="targetStyle(cell)"
                     @click.stop="onTargetClick(cell, $event)">
               <span class="face" aria-hidden="true">
                 <span class="ring r1"></span>
@@ -68,13 +70,6 @@
         </div>
       </div>
       <div v-for="p in popups" :key="p.id" class="popup" :class="p.kind" :style="{left: p.x+'px', top: p.y+'px'}">{{ p.text }}</div>
-    </div>
-
-    <div class="hand-controls">
-      <button type="button" class="hand blue" :aria-pressed="activeColor.key === 'blue'"
-              @click="selectHand('blue')">{{ t.leftHand }}</button>
-      <button type="button" class="hand red" :aria-pressed="activeColor.key === 'red'"
-              @click="selectHand('red')">{{ t.rightHand }}</button>
     </div>
 
     <div class="glove-cursor" :style="{ left: mouse.x+'px', top: mouse.y+'px' }">
@@ -112,10 +107,11 @@
 
 <script>
 import { playQuestionClip } from '@/audio/cues.js'
-import { ADAPTATION_SECONDS, ROUND_TIME_MS, buildRound, getDifficulty, GLOVES } from '../utils/config'
+import { ADAPTATION_SECONDS, ROUND_TIME_MS, buildRound, getDifficulty } from '../utils/config'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 
 const GAME_TYPE = 'qjyx'
+const UNLIT = { key: 'neutral', hex: '#b39ca8' }
 
 export default {
   name: 'GameScreen',
@@ -128,7 +124,6 @@ export default {
       score: 0,
       timeLeft: this.duration,
       round: null,
-      activeColorIdx: level === 1 ? 1 : 0,
       roundPct: 0,
       mouse: { x: -200, y: -200 },
       paused: false,
@@ -153,7 +148,7 @@ export default {
         gridTemplateRows: `repeat(${this.diff.rows}, minmax(0, 1fr))`,
       }
     },
-    activeColor() { return GLOVES[this.activeColorIdx] },
+    activeColor() { return this.round?.color ?? UNLIT },
     taskText() {
       if (!this.round) return this.t.waitForTarget
       return this.round.color.key === 'blue' ? this.t.hitBlue : this.t.hitRed
@@ -173,6 +168,10 @@ export default {
     window.removeEventListener('keydown', this.onKey)
   },
   methods: {
+    targetStyle(cell) {
+      const hex = !cell.hit && cell.color ? cell.color.hex : UNLIT.hex
+      return { '--c': hex, '--c2': this.darken(hex) }
+    },
     darken(hex) { return this.mix(hex, -60) },
     lighten(hex) { return this.mix(hex, 60) },
     mix(hex, amount) {
@@ -247,13 +246,13 @@ export default {
       this.waitForTarget()
     },
     onTargetClick(cell, event) {
-      if (this.paused || !this.round || cell.hit) return
+      if (this.paused || !this.round || cell.hit || !cell.color) return
       const rect = event.currentTarget.getBoundingClientRect()
       const centerX = rect.left + rect.width / 2
       const centerY = rect.top + rect.height / 2
       const fromKeyboard = event.detail === 0
       const hitBull = fromKeyboard || Math.hypot(event.clientX - centerX, event.clientY - centerY) <= rect.width * 0.35
-      const correct = cell.color === this.round.color && this.round.color.key === this.activeColor.key && hitBull
+      const correct = cell.color === this.round.color && hitBull
       this.recordAttempt(correct)
       if (!correct) {
         this.showPopup(centerX, centerY, `✗ ${this.t.wrongTip}`, 'miss')
@@ -285,16 +284,8 @@ export default {
       this.combo++
     },
     onMouseMove(e) { this.mouse.x = e.clientX; this.mouse.y = e.clientY },
-    selectHand(color) {
-      if (this.paused) return
-      const index = GLOVES.findIndex(glove => glove.key === color)
-      if (index >= 0) this.activeColorIdx = index
-    },
-    onKey(e) {
-      if (e.code === 'KeyA' || e.code === 'KeyD') {
-        e.preventDefault()
-        this.selectHand(e.code === 'KeyA' ? 'blue' : 'red')
-      } else if (e.code === 'Escape') this.pause()
+    onKey(event) {
+      if (event.code === 'Escape') this.pause()
     },
     showPopup(x, y, text, kind) {
       const id = ++this.popupSeq
@@ -459,6 +450,8 @@ export default {
   padding: 0; border: 0; border-radius: 50%; cursor: none;
   background: transparent; touch-action: manipulation;
 }
+ .target:disabled { opacity: .55; }
+.target.lit .face { box-shadow: 0 0 0 .5vmin var(--c), 0 0 2vmin var(--c2); }
 .target:focus-visible { outline: 3px solid #38223b; outline-offset: 4px; }
 .target .face { position: absolute; inset: 0; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--c) 0%, var(--c2) 100%);
@@ -482,8 +475,8 @@ export default {
   background: radial-gradient(ellipse, rgba(255,255,255,.5), transparent 70%);
   border-radius: 50%; pointer-events: none;
 }
-.target:hover { transform: scale(1.05) translateY(-0.3vmin); }
-.target:hover .face { box-shadow:
+.target.lit:hover { transform: scale(1.05) translateY(-0.3vmin); }
+.target.lit:hover .face { box-shadow:
     0 1.5vmin 2.5vmin rgba(0,0,0,.6),
     0 0 0 0.4vmin rgba(255,255,255,.2),
     0 -0.3vmin 0.8vmin rgba(0,0,0,.4) inset;
@@ -539,13 +532,6 @@ export default {
 .btn:hover { background: rgba(255,255,255,.14); transform: translateY(-0.3vmin); }
 .btn.danger { background: linear-gradient(135deg, #ff3b4c, #b8102a); border-color: transparent;
   box-shadow: 0 1vmin 2vmin rgba(255,60,80,.5); }
-.hand-controls {
-  position: relative; z-index: 9; flex-shrink: 0;
-  display: flex; justify-content: space-between; gap: 12px; padding: 1vmin 4vmin 2vmin;
-}
- .hand { min-width: 84px; min-height: 48px; padding-inline: 14px; border: 2px solid transparent; border-radius: 12px; color: #fff; font-weight: 800; }
- .hand.blue { background: #205aab; } .hand.red { background: #b72035; }
- .hand[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px #22304a; }
 @media (orientation: portrait) {
   .hud-top { flex-wrap: wrap; justify-content: space-between; }
   .hud-task { order: 1; flex-basis: 100%; max-width: none; }

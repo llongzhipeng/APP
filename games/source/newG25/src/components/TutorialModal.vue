@@ -36,16 +36,17 @@
           <div v-else-if="step===1" class="demo demo-targets">
             <div class="tgrid">
               <div v-for="slot in 4" :key="slot" class="tg-cell">
-                <div class="btarget" :class="slot === demoSlot ? 'red highlight' : 'blue'"><span></span></div>
+                <div class="btarget" :class="slot === demoSlot ? 'red highlight' : 'neutral'"><span></span></div>
               </div>
             </div>
           </div>
 
-          <!-- Step 2: Switch glove -->
-          <div v-else-if="step===2" class="demo demo-switch">
-            <div class="switch-row">
-              <span class="demo-hand blue">{{ t.leftHand }}</span>
-              <span class="demo-hand red">{{ t.rightHand }}</span>
+          <!-- Step 2: Pick only the requested color. -->
+          <div v-else-if="step===2" class="demo demo-match">
+            <div class="tgrid">
+              <div v-for="slot in 4" :key="slot" class="tg-cell">
+                <div class="btarget" :class="slot === 1 || slot === 4 ? 'red highlight' : 'blue'"><span></span></div>
+              </div>
             </div>
           </div>
 
@@ -64,7 +65,7 @@
         </div>
 
         <div class="text-area">
-          <div class="tut-icon">{{ ['👋','👀','🥊','💥'][step] }}</div>
+          <div class="tut-icon">{{ ['👋','👀','🎯','💥'][step] }}</div>
           <p class="desc">{{ steps[step].desc }}</p>
         </div>
       </div>
@@ -89,7 +90,7 @@ export default {
   name: 'TutorialModal', props: ['t'],
   data() {
     return { step: 0, demoSlot: 1,
-      clips: ['newG25', 'newG25-step-1', 'newG25-gloves', 'newG25-step-2'] }
+      clips: ['newG25', 'newG25-step-1', 'newG25-color', 'newG25-step-2'] }
   },
   computed: { steps() { return this.t.tutorialSteps } },
   mounted() {
@@ -185,10 +186,8 @@ export default {
   border: 1px solid #d4a9bf; background: #fff9fc; border-radius: 1.5vmin;
 }
 
-.switch-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 3vmin; }
-.demo-hand { border-radius: 12px; padding: 1.8vmin 2.4vmin; font-weight: 700; color: #fff; }
-.demo-hand.red { background: #b72035; }
-.demo-hand.blue { background: #205aab; }
+.btarget.neutral { background: #aa939f; opacity: .62; }
+.btarget.neutral span { background: #8c7580; }
 
 /* Step 3 */
 .demo-strike { position: relative; }

@@ -87,6 +87,8 @@ const showBatchSkip = shouldShowPbBatchSkip()
 function onBatchSkip() { skipPbBatchGame() }
 
 const TYPES = ['tiger', 'dog', 'birdie', 'duck', 'house', 'people', 'tree', 'women']
+const NEW_TYPES = ['kitten', 'rabbit', 'schoolboy', 'willow']
+const EXTENDED_TYPES = [...TYPES, ...NEW_TYPES]
 const DIFF_COUNTS = { One_difference: 3, Two_difference: 3, Three_difference: 3, Many_differences: 3 }
 
 // State
@@ -119,8 +121,8 @@ let feedbackTimer = null
 let vhHandler = null
 let pausedAt = 0
 let lastTemplate
-function nextTemplate() {
-  lastTemplate = randItem(TYPES.filter(type => type !== lastTemplate))
+function nextTemplate(types) {
+  lastTemplate = randItem(types.filter(type => type !== lastTemplate))
   return lastTemplate
 }
 
@@ -144,15 +146,16 @@ const MIRRORED = 'scaleX(-1)'
 
 function buildCards() {
   const level = difficulty.value
-  const type = nextTemplate()
+  const type = nextTemplate(level <= 3 ? EXTENDED_TYPES : TYPES)
   const base = imgPath(type, null, '1.png')
   let odd
   if (level <= 2) {
-    const otherType = randItem(TYPES.filter(item => item !== type))
+    const otherType = randItem(EXTENDED_TYPES.filter(item => item !== type))
     odd = imgPath(otherType, null, '1.png')
   } else {
     const folder = DIFFERENCE_FOLDERS[level - 3]
-    odd = imgPath(type, folder, `${rand(DIFF_COUNTS[folder]) + 1}.png`)
+    const variants = NEW_TYPES.includes(type) ? 1 : DIFF_COUNTS[folder]
+    odd = imgPath(type, folder, `${rand(variants) + 1}.png`)
   }
   const transform = level === 2 || (level >= 3 && Math.random() < 0.5) ? MIRRORED : null
   cards.value = shuffle([base, base, base, odd].map((src, index) => ({

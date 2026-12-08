@@ -497,9 +497,9 @@
     "overview": "newG25",
     "steps": [
       {
-        "anchor": "每轮随机出现目标靶。先看顶部指定的颜色。",
+        "anchor": "四个靶心一直在。每轮随机亮起一个，点亮起的那个。",
         "clip": "newG25-step-1",
-        "enAnchor": "Targets appear in random positions. Check which color to hit."
+        "enAnchor": "All four targets stay visible. Tap the one that lights up."
       },
       {
         "anchor": "在 5 秒内点中该颜色的全部靶心。",
