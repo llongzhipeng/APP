@@ -52,6 +52,7 @@ import RulesModal from './components/RulesModal.vue'
 import TutorialModal from './components/TutorialModal.vue'
 import { resolveArchiveId, submitPbGameEndRecord, msToPbGameSeconds } from '@/views/game/utils/pbGameAppHelper'
 import { applyBatchTutorialEntry, afterBatchTutorial } from '@/utils/pbGameBatchEntry'
+import { openTutorialNarration, endTutorialNarration } from '@/audio/cues.js'
 import { leavePbGameWindow, shouldShowPbBatchSkip, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
 
 const GAME_TYPE = 'qxsjzl' // 情绪收集之旅
@@ -83,10 +84,14 @@ export default {
     })
   },
   methods: {
-    onStart() { this.showTutorial = true },
+    onStart() {
+      this.showTutorial = true
+      openTutorialNarration()
+    },
     onTutorialDone() {
       this.showTutorial = false
       if (afterBatchTutorial(GAME_TYPE, (dur) => this.onStartGame(dur))) return
+      endTutorialNarration()
       this.view = 'duration'
     },
     onStartGame(duration) {

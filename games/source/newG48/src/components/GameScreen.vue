@@ -136,6 +136,8 @@ import { saveRecord } from '../store.js'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 import { leavePbGameWindow, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
 import { resolveImage, resolveVoice } from '../assets.js'
+import { usesStarTapInput } from '../input.js'
+import { playQuestionClip } from '@/audio/cues.js'
 
 const IMG_HAPPY = resolveImage('/images/1.png') // 开心星星
 const IMG_SAD = resolveImage('/images/2.png') // 不开心星星
@@ -188,7 +190,7 @@ export default {
       idCounter: 1,
 
       voiceAudio: null,
-      tapMode: navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches,
+      tapMode: usesStarTapInput(),
 
       // Top Y below the HUD bar - stars enter from here
       spawnTopY: 0
@@ -223,6 +225,10 @@ export default {
   methods: {
     t,
     playVoice() {
+      if (this.tapMode) {
+        this.voiceAudio = playQuestionClip('newG48-tap-step-2', this.voiceAudio)
+        return
+      }
       try {
         const folder = i18n.lang === 'en' ? 'english' : 'chinese'
         if (this.voiceAudio) { try { this.voiceAudio.pause() } catch(e){} }

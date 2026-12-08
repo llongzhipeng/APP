@@ -1,6 +1,6 @@
 <template>
   <div class="modal-mask">
-    <div class="modal">
+    <div class="modal" :data-training-clip="tapMode ? `newG48-tap-step-${step}` : null">
       <div class="header">
         <h2>{{ t('tutorialTitle') }}</h2>
         <button class="skip" @click="$emit('skip')">{{ t('skip') }}</button>
@@ -14,17 +14,30 @@
               <div class="star-example">
                 <img :src="imgHappy" class="star-img" />
                 <div class="badge good">+5</div>
-                <div class="star-label">{{ lang==='zh'?'开心 · 收集':'Happy · Catch' }}</div>
+                <div class="star-label">{{ tapMode ? t('tutorialTapHappy') : (lang === 'zh' ? '开心 · 收集' : 'Happy · Catch') }}</div>
               </div>
               <div class="star-example">
                 <img :src="imgSad" class="star-img" />
                 <div class="badge bad">−5</div>
-                <div class="star-label">{{ lang==='zh'?'不开心 · 躲避':'Sad · Avoid' }}</div>
+                <div class="star-label">{{ tapMode ? t('tutorialTapSad') : (lang === 'zh' ? '不开心 · 躲避' : 'Sad · Avoid') }}</div>
               </div>
             </div>
 
-            <!-- Step 2: basket chasing happy star -->
-            <template v-if="step === 2">
+            <div v-if="tapMode && step === 2" class="star-row">
+              <div class="star-example">
+                <button
+                  type="button"
+                  class="demo-tap-star"
+                  :aria-label="t('tutorialTapHappy')"
+                  @click="demoCollected = true"
+                >
+                  <img :src="imgHappy" class="star-img" alt="" />
+                </button>
+                <span v-if="demoCollected" class="badge good" role="status">+5</span>
+                <span class="star-label">{{ t(demoCollected ? 'tutorialTapCollected' : 'tutorialTapHappy') }}</span>
+              </div>
+            </div>
+            <template v-else-if="step === 2">
               <img
                 :src="imgHappy"
                 class="demo-star"
@@ -40,8 +53,13 @@
               </div>
             </template>
 
-            <!-- Step 3: basket dodges sad star -->
-            <template v-if="step === 3">
+            <div v-if="tapMode && step === 3" class="star-row">
+              <div class="star-example">
+                <img :src="imgSad" class="star-img" alt="" />
+                <span class="star-label">{{ t('tutorialTapSad') }}</span>
+              </div>
+            </div>
+            <template v-else-if="step === 3">
               <img :src="imgSad" class="demo-star sad-flash" style="left: 45%; top: 15%;" />
               <div class="demo-basket" :style="{ left: dodgeX + '%' }">
                 <svg viewBox="0 0 60 50" class="basket-svg">
@@ -72,8 +90,8 @@
           <div class="step-indicator">
             <div class="dot" v-for="n in 4" :key="n" :class="{ active: n === step }"></div>
           </div>
-          <h3>{{ t('tutorial'+step+'Title') }}</h3>
-          <p>{{ t('tutorial'+step+'Desc') }}</p>
+          <h3>{{ t(stepKey + 'Title') }}</h3>
+          <p>{{ t(stepKey + 'Desc') }}</p>
         </div>
       </div>
 
@@ -90,6 +108,7 @@
 <script>
 import { i18n, t } from '../i18n.js'
 import { resolveImage } from '../assets.js'
+import { usesStarTapInput } from '../input.js'
 
 const IMG_HAPPY = resolveImage('/images/1.png') // 开心星星
 const IMG_SAD = resolveImage('/images/2.png') // 不开心星星
@@ -97,9 +116,10 @@ const IMG_SAD = resolveImage('/images/2.png') // 不开心星星
 export default {
   name: 'TutorialModal',
   data() {
-    return { step: 1, basketX: 20, happyX: 55, dodgeX: 20, timers: [] }
+    return { step: 1, tapMode: usesStarTapInput(), demoCollected: false, basketX: 20, happyX: 55, dodgeX: 20, timers: [] }
   },
   computed: {
+    stepKey() { return this.tapMode && this.step < 4 ? 'tutorialTap' + this.step : 'tutorial' + this.step },
     lang() { return i18n.lang },
     imgHappy() { return IMG_HAPPY },
     imgSad() { return IMG_SAD },
@@ -116,6 +136,8 @@ export default {
     clearTimers() { this.timers.forEach(clearTimeout); this.timers = [] },
     runDemo() {
       this.clearTimers()
+      this.demoCollected = false
+      if (this.tapMode) return
       if (this.step === 2) {
         this.basketX = 20; this.happyX = 55
         this.timers.push(setTimeout(() => { this.basketX = 50 }, 400))
@@ -186,6 +208,14 @@ export default {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 1.6vmin;
 }
+.demo-tap-star {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.demo-tap-star .star-img { display: block; }
 .star-img {
   width: 16vmin; height: 16vmin; min-width: 100px; min-height: 100px;
   filter: drop-shadow(0 8px 16px rgba(44, 39, 33, 0.15));
