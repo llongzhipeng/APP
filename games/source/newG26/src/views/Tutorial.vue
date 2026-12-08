@@ -1,6 +1,6 @@
 <template>
   <div class="overlay tut-overlay" @click.self="$emit('skip')">
-    <div class="modal card tut-modal" :data-training-clip="`newG26-step-${step}`">
+    <div class="modal card tut-modal" :data-training-clip="activeStep.clip">
       <div class="tut-head">
         <h2>{{ t('tutorialTitle') }}</h2>
         <div class="steps">
@@ -10,19 +10,19 @@
       </div>
 
       <!-- Visual demo area（可收缩，避免挤掉底部按钮） -->
-      <div class="demo">
-        <div class="demo-mn left" :class="{highlight: step >= 1 && step <= 2}">
+      <div v-if="showLeft || showRight" class="demo">
+        <div class="demo-mn left" :class="{ highlight: showLeft }">
           <Metronome side="left" :bpm="60" :running="true" hintText=""
-                     :glow="step === 1 || step === 2" />
-          <div class="mn-tag" :class="{ on: step === 1 || step === 2 }">{{ leftHandLabel }}</div>
+                     :glow="showLeft" />
+          <div class="mn-tag" :class="{ on: showLeft }">{{ leftHandLabel }}</div>
         </div>
 
         <div class="demo-hands">
-          <div class="hand-tap" :class="{ press: step === 2, dim: step > 2 }">
+          <div class="hand-tap" :class="{ press: showLeft, dim: showRight }">
             <div class="tap-mark" aria-hidden="true"></div>
             <div class="tap-label">{{ leftHandLabel }}</div>
           </div>
-          <div class="beat-arrow" :class="{'to-right': step >= 3}">
+          <div class="beat-arrow" :class="{ 'to-right': showRight }">
             <svg viewBox="0 0 100 40" width="100%" height="100%">
               <path d="M10 20 Q50 -10 90 20" fill="none"
                     stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>
@@ -30,25 +30,24 @@
                     stroke="var(--accent)" stroke-width="2"/>
             </svg>
           </div>
-          <div class="hand-tap" :class="{ press: step === 4, dim: step < 3 }">
+          <div class="hand-tap" :class="{ press: showRight, dim: showLeft }">
             <div class="tap-mark" aria-hidden="true"></div>
             <div class="tap-label">{{ rightHandLabel }}</div>
           </div>
         </div>
 
-        <div class="demo-mn right" :class="{highlight: step >= 3}">
+        <div class="demo-mn right" :class="{ highlight: showRight }">
           <Metronome side="right" :bpm="60" :running="true" hintText=""
-                     :glow="step === 3 || step === 4" />
-          <div class="mn-tag" :class="{ on: step === 3 || step === 4 }">{{ rightHandLabel }}</div>
+                     :glow="showRight" />
+          <div class="mn-tag" :class="{ on: showRight }">{{ rightHandLabel }}</div>
         </div>
       </div>
 
       <!-- Text -->
       <div class="tut-text">
         <div class="tut-num">{{ step }} / {{ stepCount }}</div>
-        <div class="tut-title">{{ t(`tutorialStep${step}`) }}</div>
-        <div class="tut-desc">{{ t(`tutorialStep${step}Desc`) }}</div>
-        <div class="tut-tap">{{ t('tutorialTap') }}</div>
+        <div class="tut-title">{{ t(`tutorial${activeStep.topic}`) }}</div>
+        <div class="tut-desc">{{ t(`tutorial${activeStep.topic}Desc`) }}</div>
       </div>
 
       <!-- Actions：始终可见 -->
@@ -77,11 +76,22 @@
 import Metronome from '../components/Metronome.vue'
 import { i18nMixin } from '../i18n.js'
 import { replayInstructions } from '@/audio/cues.js'
+
+const STEPS = [
+  { topic: 'Left', clip: 'newG26-step-2' },
+  { topic: 'Right', clip: 'newG26-step-4' },
+  { topic: 'Scoring', clip: 'newG26-step-5' },
+]
+
 export default {
   mixins: [i18nMixin],
   components: { Metronome },
-  data() { return { step: 1, stepCount: 5 } },
+  data() { return { step: 1 } },
   computed: {
+    stepCount() { return STEPS.length },
+    activeStep() { return STEPS[this.step - 1] },
+    showLeft() { return this.activeStep.topic === 'Left' },
+    showRight() { return this.activeStep.topic === 'Right' },
     leftHandLabel() { return this.lang === 'zh' ? '左手' : 'Left' }, // 左手文案
     rightHandLabel() { return this.lang === 'zh' ? '右手' : 'Right' }, // 右手文案
   },
@@ -231,7 +241,6 @@ export default {
 }
 .tut-title { font-size: clamp(1.1rem, 2.2vmin, 1.65rem); font-weight: 700; margin: .15em 0; }
 .tut-desc { color: var(--ink-mid); font-size: clamp(0.85rem, 1.6vmin, 1.15rem); }
-.tut-tap { color: var(--ink-dim); font-size: clamp(0.75rem, 1.4vmin, 1rem); margin-top: .35em; }
 
 .tut-actions {
   display: flex;
