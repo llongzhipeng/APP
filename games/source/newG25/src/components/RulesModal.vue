@@ -15,13 +15,16 @@
           <table>
             <thead><tr>
               <th>{{ t.level }}</th><th>网格 / Grid</th>
-              <th>单靶时间 / Target time</th><th>系数 / Coef</th>
+              <th>{{ t.colorsLabel }}</th><th>{{ t.targetsLabel }}</th>
+              <th>{{ t.roundLimitLabel }}</th><th>系数 / Coef</th>
             </tr></thead>
             <tbody>
               <tr v-for="d in diff" :key="d.level" :class="'lv-'+d.level">
                 <td><span class="badge">Lv.{{ d.level }}</span></td>
-                <td>{{ d.gridSize }} × {{ d.gridSize }}</td>
-                <td>{{ d.maxTime }}{{ t.seconds }}</td>
+                <td>{{ d.rows }} × {{ d.cols }}</td>
+                <td>{{ d.colorCount }}</td>
+                <td>{{ d.targetCount }}</td>
+                <td>{{ roundSeconds }} {{ t.seconds }}</td>
                 <td><b>×{{ d.coef }}</b></td>
               </tr>
             </tbody>
@@ -36,8 +39,8 @@
 </template>
 
 <script>
-import { DIFFICULTY } from '../utils/config'
-export default { name: 'RulesModal', props: ['t'], data() { return { diff: DIFFICULTY } } }
+import { DIFFICULTY, ROUND_TIME_MS } from '../utils/config'
+export default { name: 'RulesModal', props: ['t'], data() { return { diff: DIFFICULTY, roundSeconds: ROUND_TIME_MS / 1000 } } }
 </script>
 
 <style scoped>

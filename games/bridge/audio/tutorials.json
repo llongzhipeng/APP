@@ -497,14 +497,14 @@
     "overview": "newG25",
     "steps": [
       {
-        "anchor": "每次只有一个靶心在随机位置亮起。",
+        "anchor": "每轮随机出现目标靶。先看顶部指定的颜色。",
         "clip": "newG25-step-1",
-        "enAnchor": "One target appears at a random position. Watch where it lights up."
+        "enAnchor": "Targets appear in random positions. Check which color to hit."
       },
       {
-        "anchor": "靶心亮起后，在它消失之前点中靶心。",
+        "anchor": "在 5 秒内点中该颜色的全部靶心。",
         "clip": "newG25-step-2",
-        "enAnchor": "Tap the center of the target before it disappears."
+        "enAnchor": "Hit every target of that color within five seconds."
       }
     ]
   },

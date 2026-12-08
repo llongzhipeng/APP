@@ -48,11 +48,11 @@
     <div class="arena">
       <div class="grid-frame">
         <div class="grid" :style="gridStyle">
-          <div v-for="slot in cellCount" :key="slot" class="cell">
-            <button v-if="target && target.index === slot - 1" type="button" class="target"
-                    :key="target.index" :data-color="target.color.key" :aria-label="taskText"
-                    :style="{ '--c': target.color.hex, '--c2': darken(target.color.hex) }"
-                    @click.stop="onTargetClick">
+          <div v-for="(cell, index) in cells" :key="index" class="cell">
+            <button v-if="cell.color && !cell.hit" type="button" class="target"
+                    :data-color="cell.color.key" :aria-label="t.targetLabels[cell.color.key]"
+                    :style="{ '--c': cell.color.hex, '--c2': darken(cell.color.hex) }"
+                    @click.stop="onTargetClick(cell, $event)">
               <span class="face" aria-hidden="true">
                 <span class="ring r1"></span>
                 <span class="ring r2"></span>
@@ -112,7 +112,7 @@
 
 <script>
 import { playQuestionClip } from '@/audio/cues.js'
-import { getDifficulty, GLOVES, randomTargetIndex } from '../utils/config'
+import { ADAPTATION_SECONDS, ROUND_TIME_MS, buildRound, getDifficulty, GLOVES } from '../utils/config'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 
 const GAME_TYPE = 'qjyx'
@@ -127,9 +127,8 @@ export default {
       pendingLevel: level,
       score: 0,
       timeLeft: this.duration,
-      target: null,
-      lastTargetIndex: -1,
-      activeColorIdx: 0,
+      round: null,
+      activeColorIdx: level === 1 ? 1 : 0,
       roundPct: 0,
       mouse: { x: -200, y: -200 },
       paused: false,
@@ -145,15 +144,19 @@ export default {
   },
   computed: {
     diff() { return getDifficulty(this.level) },
-    cellCount() { return this.diff.gridSize ** 2 },
+    cells() {
+      return this.round?.cells ?? Array.from({ length: this.diff.rows * this.diff.cols }, () => ({ color: null }))
+    },
     gridStyle() {
-      const tracks = `repeat(${this.diff.gridSize}, minmax(0, 1fr))`
-      return { gridTemplateColumns: tracks, gridTemplateRows: tracks }
+      return {
+        gridTemplateColumns: `repeat(${this.diff.cols}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${this.diff.rows}, minmax(0, 1fr))`,
+      }
     },
     activeColor() { return GLOVES[this.activeColorIdx] },
     taskText() {
-      if (!this.target) return this.t.waitForTarget
-      return this.target.color.key === 'blue' ? this.t.hitBlue : this.t.hitRed
+      if (!this.round) return this.t.waitForTarget
+      return this.round.color.key === 'blue' ? this.t.hitBlue : this.t.hitRed
     },
     roundColor() {
       if (this.roundPct > 50) return 'linear-gradient(90deg, #22c55e, #a3e635)'
@@ -188,15 +191,15 @@ export default {
         this.timeLeft--
         if (this.timeLeft <= 0) {
           this.finish()
-        } else if ((this.duration - this.timeLeft) % 60 === 0) {
+        } else if ((this.duration - this.timeLeft) % ADAPTATION_SECONDS === 0) {
           this.evaluateDifficulty()
         }
       }, 1000)
       this.waitForTarget()
       const updateProgress = () => {
         if (!this.running) return
-        if (this.target && !this.paused) {
-          this.roundPct = 100 * Math.max(0, this._roundDeadline - performance.now()) / this.target.limit
+        if (this.round && !this.paused) {
+          this.roundPct = 100 * Math.max(0, this._roundDeadline - performance.now()) / ROUND_TIME_MS
         }
         this._raf = requestAnimationFrame(updateProgress)
       }
@@ -206,7 +209,7 @@ export default {
       if (this.winTotal === 0) return
       const rate = this.winCorrect / this.winTotal
       if (rate >= 0.9) this.pendingLevel = Math.min(6, this.level + 1)
-      if (rate < 0.7) this.pendingLevel = Math.max(1, this.level - 1)
+      if (rate <= 0.7) this.pendingLevel = Math.max(1, this.level - 1)
       this.winCorrect = 0
       this.winTotal = 0
     },
@@ -219,19 +222,18 @@ export default {
       }, delay)
     },
     waitForTarget() {
-      this.target = null
+      this.round = null
       this.roundPct = 0
       this.scheduleRound(this.showTarget, 450 + Math.random() * 450)
     },
     showTarget() {
       const levelChanged = this.pendingLevel !== this.level
       this.level = this.pendingLevel
-      const index = randomTargetIndex(this.cellCount, this.lastTargetIndex)
-      const color = GLOVES[Math.floor(Math.random() * GLOVES.length)]
-      this.lastTargetIndex = index
-      this.target = { index, color, started: performance.now(), limit: this.diff.maxTime * 1000 }
+      const board = buildRound(this.level)
+      const color = board.color
+      this.round = { ...board, started: performance.now() }
       this.roundPct = 100
-      this.scheduleRound(this.roundTimeout, this.target.limit)
+      this.scheduleRound(this.roundTimeout, ROUND_TIME_MS)
       if (levelChanged) this.lastAnnouncedColor = null
       if (this.lastAnnouncedColor !== color.key) {
         this.lastAnnouncedColor = color.key
@@ -239,21 +241,34 @@ export default {
       }
     },
     roundTimeout() {
-      if (!this.target) return
+      if (!this.round) return
       this.recordAttempt(false)
       this.showPopup(window.innerWidth / 2, window.innerHeight / 2, '⏰ ' + this.t.timeoutTip, 'miss')
       this.waitForTarget()
     },
-    onTargetClick(event) {
-      if (this.paused || !this.target) return
+    onTargetClick(cell, event) {
+      if (this.paused || !this.round || cell.hit) return
       const rect = event.currentTarget.getBoundingClientRect()
       const centerX = rect.left + rect.width / 2
       const centerY = rect.top + rect.height / 2
       const fromKeyboard = event.detail === 0
       const hitBull = fromKeyboard || Math.hypot(event.clientX - centerX, event.clientY - centerY) <= rect.width * 0.35
-      const correct = this.target.color.key === this.activeColor.key && hitBull
-      const points = this.recordAttempt(correct)
-      this.showPopup(centerX, centerY, correct ? `✓ ${this.t.correctTip} +${points}` : `✗ ${this.t.wrongTip}`, correct ? 'ok' : 'miss')
+      const correct = cell.color === this.round.color && this.round.color.key === this.activeColor.key && hitBull
+      this.recordAttempt(correct)
+      if (!correct) {
+        this.showPopup(centerX, centerY, `✗ ${this.t.wrongTip}`, 'miss')
+        this.waitForTarget()
+        return
+      }
+      cell.hit = true
+      this.round.remaining--
+      if (this.round.remaining > 0) {
+        this.showPopup(centerX, centerY, `✓ ${this.t.correctTip}`, 'ok')
+        return
+      }
+      const points = 5 * this.diff.coef
+      this.score += points
+      this.showPopup(centerX, centerY, `✓ ${this.t.correctTip} +${points}`, 'ok')
       this.waitForTarget()
     },
     recordAttempt(correct) {
@@ -262,15 +277,12 @@ export default {
       if (!correct) {
         this.fail++
         this.combo = 0
-        return 0
+        return
       }
       this.success++
       this.winCorrect++
-      this.reactionSum += performance.now() - this.target.started
+      this.reactionSum += performance.now() - this.round.started
       this.combo++
-      const points = Math.round(5 * this.diff.coef) + (this.combo >= 3 ? Math.floor(this.combo / 2) : 0)
-      this.score += points
-      return points
     },
     onMouseMove(e) { this.mouse.x = e.clientX; this.mouse.y = e.clientY },
     selectHand(color) {
@@ -300,7 +312,7 @@ export default {
     resume() {
       if (!this.paused) return
       const pausedFor = performance.now() - this._pausedAt
-      if (this.target) this.target.started += pausedFor
+      if (this.round) this.round.started += pausedFor
       this.paused = false
       this.scheduleRound(this._roundAction, this._pausedDelay)
       if (this.handVoice && !this.handVoice.ended) this.handVoice.play().catch(() => {})
@@ -423,7 +435,7 @@ export default {
 
 /* Arena */
 .arena { position: relative; z-index: 1; flex: 1; margin: 0 auto;
-  width: min(92vw, 140vmin); display: flex; align-items: flex-start; justify-content: center;
+  width: min(96vw, 150vmin); display: flex; align-items: flex-start; justify-content: center;
   padding: 0.5vmin 2vmin 1vmin;
   min-height: 0;
 }
@@ -436,7 +448,7 @@ export default {
   border: 0.3vmin solid rgba(255,255,255,.08); border-radius: 2vmin;
   box-shadow: 0 2vmin 5vmin rgba(0,0,0,.5), 0 0 3vmin rgba(255,60,80,.1) inset;
 }
-.grid { display: grid; gap: 1.5vmin; width: 100%; height: 100%; }
+.grid { display: grid; gap: clamp(3px, 1vmin, 9px); width: 100%; height: 100%; }
 .cell {
   display: grid; place-items: center; position: relative; min-width: 0; min-height: 0;
   container-type: size; border-radius: 1.5vmin; border: 1px solid #e4c6d5;

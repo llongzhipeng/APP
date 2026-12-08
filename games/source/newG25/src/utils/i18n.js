@@ -23,9 +23,11 @@ export const messages = {
     score: '得分',
     timeLeft: '剩余时间',
     task: '题目要求',
-    waitForTarget: '等待靶心出现',
-    hitRed: '请用右手红拳打红靶',
-    hitBlue: '请用左手蓝拳打蓝靶',
+    waitForTarget: '等待下一轮靶心出现',
+    targetLabels: { red: '红靶', blue: '蓝靶', green: '绿靶', gold: '黄靶' },
+    colorsLabel: '颜色种类', targetsLabel: '目标靶数量', roundLimitLabel: '每轮限时',
+    hitRed: '用右手红拳击中所有红靶',
+    hitBlue: '用左手蓝拳击中所有蓝靶',
     hitGreen: '请用绿色拳套打击绿色靶心',
     hitYellow: '请用黄色拳套打击黄色靶心',
     hitAny: '请用拳击手套打击',
@@ -48,9 +50,9 @@ export const messages = {
     ruleContent: [
       '游戏名称：拳击训练',
       '目标：训练视觉注意力、反应力与定向力。',
-      '玩法：网格中每次只会随机出现一个靶。左手蓝拳打蓝靶，右手红拳打红靶。',
-      '难度：难度会根据你每 60 秒的表现自动调整：正确率 ≥ 90% 升级，< 70% 降级。',
-      '评分：难度 1 每题 5 分，其他难度得分 = 5 × 难度系数。'
+      '玩法：每轮目标位置随机。看顶部指定的颜色，用对应的拳套在 5 秒内打完该颜色的全部靶心。',
+      '难度：每 30 秒统计操作正确率：达到 90% 升一级，70% 及以下降一级。',
+      '评分：每轮打完目标靶才得分，每轮得分 = 5 × 难度系数。'
     ],
     historyTitle: '训练历史',
     noHistory: '暂无训练记录',
@@ -61,9 +63,9 @@ export const messages = {
     boxing: '拳击训练',
     tutorialSteps: [
       { title: '欢迎', desc: '欢迎来到拳击训练！' },
-      { title: '识别靶心', desc: '每次只有一个靶心在随机位置亮起。' },
+      { title: '识别靶心', desc: '每轮随机出现目标靶。先看顶部指定的颜色。' },
       { title: '切换拳套', desc: '点击左手（蓝）或右手（红），再用选定的手击打靶心。' },
-      { title: '出击！', desc: '靶心亮起后，在它消失之前点中靶心。' }
+      { title: '出击！', desc: '在 5 秒内点中该颜色的全部靶心。' }
     ],
     lang: 'EN',
     seconds: '秒',
@@ -101,10 +103,12 @@ export const messages = {
     score: 'Score',
     timeLeft: 'Time Left',
     task: 'Objective',
-    waitForTarget: 'Wait for the target',
+    waitForTarget: 'Wait for the next round',
+    targetLabels: { red: 'Red target', blue: 'Blue target', green: 'Green target', gold: 'Yellow target' },
+    colorsLabel: 'Colors', targetsLabel: 'Required hits', roundLimitLabel: 'Round time',
     leftHand: 'Left hand (blue)', rightHand: 'Right hand (red)',
-    hitRed: 'Use your right glove for the red target',
-    hitBlue: 'Use your left glove for the blue target',
+    hitRed: 'Hit all red targets with the right glove',
+    hitBlue: 'Hit all blue targets with the left glove',
     hitGreen: 'Hit GREEN targets with the GREEN glove',
     hitYellow: 'Hit YELLOW targets with the YELLOW glove',
     hitAny: 'Match glove color to hit the target',
@@ -127,9 +131,9 @@ export const messages = {
     ruleContent: [
       'Name: Boxing Attention Trainer',
       'Goal: Train visual attention, reaction and orientation.',
-      'How to play: One target appears in a random square. Use the blue left glove for blue and the red right glove for red.',
-      'Difficulty: Adjusts every 60s — ≥90% accuracy upgrades, <70% downgrades.',
-      'Scoring: Level 1 gives 5 points per hit; higher levels multiply by difficulty coefficient.'
+      'How to play: Target positions are random. Check the requested color and use the matching glove to hit every target of that color within 5 seconds.',
+      'Difficulty: Adjusts every 30 seconds. At least 90% accuracy raises the level. At most 70% lowers it.',
+      'Scoring: Complete the round to score 5 points multiplied by the level coefficient.'
     ],
     historyTitle: 'Training History',
     noHistory: 'No records yet',
@@ -140,9 +144,9 @@ export const messages = {
     boxing: 'Boxing',
     tutorialSteps: [
       { title: 'Welcome', desc: 'Welcome to Boxing Trainer!' },
-      { title: 'Spot Targets', desc: 'One target appears at a random position. Watch where it lights up.' },
+      { title: 'Spot Targets', desc: 'Targets appear in random positions. Check which color to hit.' },
       { title: 'Switch Glove', desc: 'Choose the left hand for blue or the right hand for red before hitting the target.' },
-      { title: 'Strike!', desc: 'Tap the center of the target before it disappears.' }
+      { title: 'Strike!', desc: 'Hit every target of that color within five seconds.' }
     ],
     lang: '中',
     seconds: 's',
