@@ -33,6 +33,7 @@
       <div class="hud-task">
         <div class="task-title">▬ {{ t.task }} ▬</div>
         <div class="task-content">
+          <span v-if="round" class="task-color" :style="{ background: round.color.hex }" aria-hidden="true"></span>
           <div class="task-txt">{{ taskText }}</div>
         </div>
       </div>
@@ -134,7 +135,7 @@ export default {
       popups: [], popupSeq: 0,
       running: false,
       handVoice: null,
-      announcedRed: false,
+      announcedColor: null,
     }
   },
   computed: {
@@ -151,7 +152,7 @@ export default {
     activeColor() { return this.round?.color ?? UNLIT },
     taskText() {
       if (!this.round) return this.t.waitForTarget
-      return this.t.hitRed
+      return this.t.hitPrompt.replace('{target}', this.t.targetLabels[this.round.color.key])
     },
     roundColor() {
       if (this.roundPct > 50) return 'linear-gradient(90deg, #22c55e, #a3e635)'
@@ -232,9 +233,9 @@ export default {
       this.round = { ...board, started: performance.now() }
       this.roundPct = 100
       this.scheduleRound(this.roundTimeout, ROUND_TIME_MS)
-      if (levelChanged || !this.announcedRed) {
-        this.announcedRed = true
-        this.handVoice = playQuestionClip('boxing-red', this.handVoice)
+      if (levelChanged || this.announcedColor !== board.color.key) {
+        this.announcedColor = board.color.key
+        this.handVoice = playQuestionClip('boxing-' + board.color.key, this.handVoice)
       }
     },
     roundTimeout() {
@@ -381,6 +382,7 @@ export default {
 .hud-task .task-title { color: #8c344f; font-size: 1.2vmin; letter-spacing: 0.5vmin; font-weight: 800; text-align: center; }
 .hud-task .task-content { display: flex; align-items: center; justify-content: center; gap: 1.5vmin; margin-top: 0.3vmin; }
 .hud-task .task-glove { width: 3.6vmin; height: 4vmin; filter: drop-shadow(0 0.4vmin 0.8vmin var(--tc)); flex-shrink: 0; }
+.hud-task .task-color { width: 1.9vmin; height: 1.9vmin; min-width: 12px; min-height: 12px; border-radius: 50%; }
 .hud-task .task-txt { color: #492d38; font-size: 2vmin; font-weight: 800; letter-spacing: 0.15vmin;
   font-family: 'Bebas Neue','Impact',sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-task .task-target { display: flex; gap: 0.4vmin; flex-shrink: 0; }

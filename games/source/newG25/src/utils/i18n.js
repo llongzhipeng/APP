@@ -26,7 +26,7 @@ export const messages = {
     inactiveTarget: '未亮靶心',
     targetLabels: { red: '红靶', blue: '蓝靶', green: '绿靶', gold: '黄靶' },
     litLabel: '亮起靶数', colorsLabel: '颜色种类', targetsLabel: '目标靶数量', roundLimitLabel: '每轮限时',
-    hitRed: '点击所有亮起的红靶',
+    hitPrompt: '点击所有亮起的{target}',
     hitBlue: '点击所有亮起的蓝靶',
     hitGreen: '请用绿色拳套打击绿色靶心',
     hitYellow: '请用黄色拳套打击黄色靶心',
@@ -49,7 +49,7 @@ export const messages = {
     ruleContent: [
       '游戏名称：拳击训练',
       '目标：训练视觉注意力、反应力与定向力。',
-      '玩法：每轮随机亮靶。请在 5 秒内点击所有亮起的红靶。',
+      '玩法：每轮随机指定一种颜色。请在 5 秒内点击所有亮起的同色靶。',
       '难度：每 30 秒统计操作正确率：达到 90% 升一级，70% 及以下降一级。',
       '评分：每轮打完目标靶才得分，每轮得分 = 5 × 难度系数。'
     ],
@@ -63,13 +63,13 @@ export const messages = {
     tutorialSteps: [
       { title: '欢迎', desc: '欢迎来到拳击训练！' },
       { title: '识别靶心', desc: '四个靶心一直在。每轮随机亮起一个，点亮起的那个。' },
-      { title: '识别目标颜色', desc: '高难度会出现多种颜色。只点亮起的红靶。' },
-      { title: '出击！', desc: '在 5 秒内点中所有亮起的红靶。' }
+      { title: '识别目标颜色', desc: '高难度会亮起多种颜色。只点顶部指定的颜色。' },
+      { title: '出击！', desc: '在 5 秒内点中所有指定颜色的亮靶。' }
     ],
     lang: 'EN',
     seconds: '秒',
     reactionMs: '毫秒',
-    tips: '提示：直接点亮起的红靶',
+    tips: '提示：直接点顶部指定颜色的亮靶',
     combo: '连击',
     perfect: 'PERFECT',
     good: 'GOOD',
@@ -103,9 +103,9 @@ export const messages = {
     task: 'Objective',
     waitForTarget: 'Wait for the next round',
     inactiveTarget: 'Unlit target',
-    targetLabels: { red: 'Red target', blue: 'Blue target', green: 'Green target', gold: 'Yellow target' },
+    targetLabels: { red: 'red target', blue: 'blue target', green: 'green target', gold: 'yellow target' },
     litLabel: 'Lit targets', colorsLabel: 'Colors', targetsLabel: 'Required hits', roundLimitLabel: 'Round time',
-    hitRed: 'Tap all lit red targets',
+    hitPrompt: 'Tap all lit {target}s',
     hitBlue: 'Tap all lit blue targets',
     hitGreen: 'Hit GREEN targets with the GREEN glove',
     hitYellow: 'Hit YELLOW targets with the YELLOW glove',
@@ -128,7 +128,7 @@ export const messages = {
     ruleContent: [
       'Name: Boxing Attention Trainer',
       'Goal: Train visual attention, reaction and orientation.',
-      'How to play: Targets light up at random. Tap all lit red targets within 5 seconds.',
+      'How to play: Each round picks a color at random. Tap all lit targets of that color within 5 seconds.',
       'Difficulty: Adjusts every 30 seconds. At least 90% accuracy raises the level. At most 70% lowers it.',
       'Scoring: Complete the round to score 5 points multiplied by the level coefficient.'
     ],
@@ -142,13 +142,13 @@ export const messages = {
     tutorialSteps: [
       { title: 'Welcome', desc: 'Welcome to Boxing Trainer!' },
       { title: 'Spot Targets', desc: 'All four targets stay visible. Tap the one that lights up.' },
-      { title: 'Match the Color', desc: 'At higher levels, tap only the lit red targets.' },
-      { title: 'Strike!', desc: 'Hit all lit red targets within five seconds.' }
+      { title: 'Match the Color', desc: 'At higher levels, several colors light up. Tap only the requested color.' },
+      { title: 'Strike!', desc: 'Hit all lit targets of the requested color within five seconds.' }
     ],
     lang: '中',
     seconds: 's',
     reactionMs: 'ms',
-    tips: 'Tip: Tap all lit red targets',
+    tips: 'Tip: Tap the lit targets of the requested color',
     combo: 'COMBO',
     perfect: 'PERFECT',
     good: 'GOOD',

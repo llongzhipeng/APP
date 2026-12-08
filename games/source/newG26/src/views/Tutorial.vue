@@ -14,13 +14,13 @@
         <div class="demo-mn left" :class="{highlight: step >= 1 && step <= 2}">
           <Metronome side="left" :bpm="60" :running="true" hintText=""
                      :glow="step === 1 || step === 2" />
-          <div class="mn-tag" :class="{ on: step === 1 || step === 2 }">A · {{ leftHandLabel }}</div>
+          <div class="mn-tag" :class="{ on: step === 1 || step === 2 }">{{ leftHandLabel }}</div>
         </div>
 
         <div class="demo-hands">
-          <div class="hand-key" :class="{ press: step === 2, dim: step > 2 }">
-            <div class="key-cap">A</div>
-            <div class="key-label">{{ leftHandLabel }}</div>
+          <div class="hand-tap" :class="{ press: step === 2, dim: step > 2 }">
+            <div class="tap-mark" aria-hidden="true"></div>
+            <div class="tap-label">{{ leftHandLabel }}</div>
           </div>
           <div class="beat-arrow" :class="{'to-right': step >= 3}">
             <svg viewBox="0 0 100 40" width="100%" height="100%">
@@ -30,16 +30,16 @@
                     stroke="var(--accent)" stroke-width="2"/>
             </svg>
           </div>
-          <div class="hand-key" :class="{ press: step === 4, dim: step < 3 }">
-            <div class="key-cap">L</div>
-            <div class="key-label">{{ rightHandLabel }}</div>
+          <div class="hand-tap" :class="{ press: step === 4, dim: step < 3 }">
+            <div class="tap-mark" aria-hidden="true"></div>
+            <div class="tap-label">{{ rightHandLabel }}</div>
           </div>
         </div>
 
         <div class="demo-mn right" :class="{highlight: step >= 3}">
           <Metronome side="right" :bpm="60" :running="true" hintText=""
                      :glow="step === 3 || step === 4" />
-          <div class="mn-tag" :class="{ on: step === 3 || step === 4 }">L · {{ rightHandLabel }}</div>
+          <div class="mn-tag" :class="{ on: step === 3 || step === 4 }">{{ rightHandLabel }}</div>
         </div>
       </div>
 
@@ -159,7 +159,7 @@ export default {
   overflow: hidden;
 }
 .demo-mn >>> .metronome { min-height: 0; max-height: calc(100% - 2.5rem); }
-.demo-mn >>> .mn-chip { display: none; } /* 教程用下方 mn-tag，避免与中间按键叠字 */
+.demo-mn >>> .mn-chip { display: none; } 
 .demo-mn.left  { color: var(--left); }
 .demo-mn.right { color: var(--right); }
 .demo-mn.highlight { transform: scale(1.03); }
@@ -182,22 +182,22 @@ export default {
   justify-content: center;
   min-width: 0;
 }
-.hand-key {
+.hand-tap {
   display: flex; align-items: center; gap: 0.5rem;
   transition: all .2s ease;
   z-index: 1;
 }
-.hand-key.dim { opacity: .35; }
-.hand-key.press .key-cap {
+.hand-tap.dim { opacity: .35; }
+.hand-tap.press .tap-mark {
   transform: translateY(3px);
   box-shadow: 0 0 0 3px var(--accent), 0 0 24px var(--accent);
   background: linear-gradient(180deg, var(--accent), var(--accent-2));
   color: #2a1a05;
 }
-.key-cap {
+.tap-mark {
   width: clamp(40px, 5.5vmin, 64px); height: clamp(40px, 5.5vmin, 64px);
-  border-radius: 12px;
-  background: linear-gradient(180deg, #2a3564, #1a2148);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent) 0 16%, #2a3564 18% 45%, #1a2148 47%);
   border: 1px solid rgba(255,255,255,.25);
   box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.15);
   display: flex; align-items: center; justify-content: center;
@@ -205,7 +205,7 @@ export default {
   transition: all .15s ease;
   flex-shrink: 0;
 }
-.key-label {
+.tap-label {
   color: var(--ink-mid);
   font-size: clamp(0.85rem, 1.6vmin, 1.15rem);
   white-space: nowrap;
@@ -250,7 +250,7 @@ export default {
 /* 矮屏 / 平板横屏：进一步压缩演示区 */
 @media (max-height: 700px), (max-width: 1024px) and (orientation: landscape) {
   .demo { max-height: min(30vh, 200px); min-height: 100px; }
-  .key-cap { width: 40px; height: 40px; font-size: 1.2rem; }
+  .tap-mark { width: 40px; height: 40px; font-size: 1.2rem; }
   .tut-text { padding: 0.4rem 0; margin-bottom: 0.5rem; }
   .tut-actions .btn { padding: 0.55em 1em; }
 }

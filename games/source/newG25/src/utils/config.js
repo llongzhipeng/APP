@@ -10,8 +10,8 @@ export const DIFFICULTY = [
   { level: 6, rows: 4, cols: 5, litCount: 9, colorCount: 4, targetCount: 3, coef: 3.5 },
 ]
 
-const RED = { key: 'red', hex: '#ff3b4c' }
-const DISTRACTOR_COLORS = [
+const COLORS = [
+  { key: 'red', hex: '#ff3b4c' },
   { key: 'blue', hex: '#2f80ff' },
   { key: 'green', hex: '#278851' },
   { key: 'gold', hex: '#ad680f' },
@@ -23,9 +23,11 @@ export function getDifficulty(level) {
 
 export function buildRound(level) {
   const { rows, cols, litCount, colorCount, targetCount } = getDifficulty(level)
-  const distractors = DISTRACTOR_COLORS.slice(0, colorCount - 1)
+  const available = COLORS.slice(0, Math.max(2, colorCount))
+  const color = available[Math.floor(Math.random() * available.length)]
+  const distractors = available.filter(candidate => candidate !== color).slice(0, colorCount - 1)
   const colors = [
-    ...Array(targetCount).fill(RED),
+    ...Array(targetCount).fill(color),
     ...Array.from({ length: litCount - targetCount }, (_, index) => distractors[index % distractors.length]),
   ]
   const cells = Array.from({ length: rows * cols }, (_, index) => ({
@@ -36,5 +38,5 @@ export function buildRound(level) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[cells[i], cells[j]] = [cells[j], cells[i]]
   }
-  return { color: RED, cells, remaining: targetCount }
+  return { color, cells, remaining: targetCount }
 }

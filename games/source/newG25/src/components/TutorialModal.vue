@@ -36,7 +36,7 @@
           <div v-else-if="step===1" class="demo demo-targets">
             <div class="tgrid">
               <div v-for="slot in 4" :key="slot" class="tg-cell">
-                <div class="btarget" :class="slot === demoSlot ? 'red highlight' : 'neutral'"><span></span></div>
+                <div class="btarget" :class="slot === demoSlot ? [demoColor, 'highlight'] : 'neutral'"><span></span></div>
               </div>
             </div>
           </div>
@@ -45,7 +45,7 @@
           <div v-else-if="step===2" class="demo demo-match">
             <div class="tgrid">
               <div v-for="slot in 6" :key="slot" class="tg-cell">
-                <div class="btarget" :class="slot === 1 ? 'red highlight' : slot === 4 ? 'blue' : 'neutral'"><span></span></div>
+                <div class="btarget" :class="slot === 1 ? [demoColor, 'highlight'] : slot === 4 ? (demoColor === 'red' ? 'blue' : 'red') : 'neutral'"><span></span></div>
               </div>
             </div>
           </div>
@@ -89,14 +89,15 @@
 export default {
   name: 'TutorialModal', props: ['t'],
   data() {
-    return { step: 0, demoSlot: 1,
+    return { step: 0, demoSlot: 1, demoColor: 'red',
       clips: ['newG25', 'newG25-step-1', 'newG25-color', 'newG25-step-2'] }
   },
   computed: { steps() { return this.t.tutorialSteps } },
   mounted() {
     this.demoTimer = setInterval(() => {
-      if (this.step === 1) {
+      if (this.step === 1 || this.step === 2) {
         this.demoSlot = this.demoSlot % 4 + 1
+        this.demoColor = this.demoColor === 'red' ? 'blue' : 'red'
       }
     }, 950)
   },
