@@ -15,13 +15,14 @@
           <table>
             <thead><tr>
               <th>{{ t.level }}</th><th>网格 / Grid</th>
-              <th>{{ t.colorsLabel }}</th><th>{{ t.targetsLabel }}</th>
+              <th>{{ t.litLabel }}</th><th>{{ t.colorsLabel }}</th><th>{{ t.targetsLabel }}</th>
               <th>{{ t.roundLimitLabel }}</th><th>系数 / Coef</th>
             </tr></thead>
             <tbody>
               <tr v-for="d in diff" :key="d.level" :class="'lv-'+d.level">
                 <td><span class="badge">Lv.{{ d.level }}</span></td>
                 <td>{{ d.rows }} × {{ d.cols }}</td>
+                <td>{{ d.litCount }}</td>
                 <td>{{ d.colorCount }}</td>
                 <td>{{ d.targetCount }}</td>
                 <td>{{ roundSeconds }} {{ t.seconds }}</td>

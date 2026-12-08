@@ -44,8 +44,8 @@
           <!-- Step 2: Pick only the requested color. -->
           <div v-else-if="step===2" class="demo demo-match">
             <div class="tgrid">
-              <div v-for="slot in 4" :key="slot" class="tg-cell">
-                <div class="btarget" :class="slot === 1 || slot === 4 ? 'red highlight' : 'blue'"><span></span></div>
+              <div v-for="slot in 6" :key="slot" class="tg-cell">
+                <div class="btarget" :class="slot === 1 ? 'red highlight' : slot === 4 ? 'blue' : 'neutral'"><span></span></div>
               </div>
             </div>
           </div>
@@ -186,6 +186,7 @@ export default {
   border: 1px solid #d4a9bf; background: #fff9fc; border-radius: 1.5vmin;
 }
 
+.demo-match .tgrid { grid-template-columns: repeat(3, 1fr); }
 .btarget.neutral { background: #aa939f; opacity: .62; }
 .btarget.neutral span { background: #8c7580; }
 

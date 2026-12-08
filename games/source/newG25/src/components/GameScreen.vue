@@ -134,7 +134,7 @@ export default {
       popups: [], popupSeq: 0,
       running: false,
       handVoice: null,
-      lastAnnouncedColor: null,
+      announcedRed: false,
     }
   },
   computed: {
@@ -151,7 +151,7 @@ export default {
     activeColor() { return this.round?.color ?? UNLIT },
     taskText() {
       if (!this.round) return this.t.waitForTarget
-      return this.round.color.key === 'blue' ? this.t.hitBlue : this.t.hitRed
+      return this.t.hitRed
     },
     roundColor() {
       if (this.roundPct > 50) return 'linear-gradient(90deg, #22c55e, #a3e635)'
@@ -229,14 +229,12 @@ export default {
       const levelChanged = this.pendingLevel !== this.level
       this.level = this.pendingLevel
       const board = buildRound(this.level)
-      const color = board.color
       this.round = { ...board, started: performance.now() }
       this.roundPct = 100
       this.scheduleRound(this.roundTimeout, ROUND_TIME_MS)
-      if (levelChanged) this.lastAnnouncedColor = null
-      if (this.lastAnnouncedColor !== color.key) {
-        this.lastAnnouncedColor = color.key
-        this.handVoice = playQuestionClip('boxing-' + color.key, this.handVoice)
+      if (levelChanged || !this.announcedRed) {
+        this.announcedRed = true
+        this.handVoice = playQuestionClip('boxing-red', this.handVoice)
       }
     },
     roundTimeout() {

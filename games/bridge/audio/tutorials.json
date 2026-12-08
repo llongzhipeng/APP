@@ -502,9 +502,9 @@
         "enAnchor": "All four targets stay visible. Tap the one that lights up."
       },
       {
-        "anchor": "在 5 秒内点中该颜色的全部靶心。",
+        "anchor": "在 5 秒内点中所有亮起的红靶。",
         "clip": "newG25-step-2",
-        "enAnchor": "Hit every target of that color within five seconds."
+        "enAnchor": "Hit all lit red targets within five seconds."
       }
     ]
   },
