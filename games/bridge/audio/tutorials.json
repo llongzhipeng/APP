@@ -510,13 +510,7 @@
   },
   "newG26": {
     "overview": "newG26",
-    "steps": [
-      {
-        "anchor": "平板端请直接触摸左右两侧",
-        "clip": "newG26-step-1",
-        "enAnchor": "On tablet, tap the left/right side of screen"
-      }
-    ]
+    "steps": []
   },
   "newG27": {
     "overview": "newG27",

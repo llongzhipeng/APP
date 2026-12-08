@@ -1,10 +1,10 @@
 <template>
   <div class="overlay tut-overlay" @click.self="$emit('skip')">
-    <div class="modal card tut-modal">
+    <div class="modal card tut-modal" :data-training-clip="`newG26-step-${step}`">
       <div class="tut-head">
         <h2>{{ t('tutorialTitle') }}</h2>
         <div class="steps">
-          <span v-for="i in 4" :key="i"
+          <span v-for="i in stepCount" :key="i"
                 class="step-dot" :class="{active: step === i}"></span>
         </div>
       </div>
@@ -45,7 +45,7 @@
 
       <!-- Text -->
       <div class="tut-text">
-        <div class="tut-num">{{ step }} / 4</div>
+        <div class="tut-num">{{ step }} / {{ stepCount }}</div>
         <div class="tut-title">{{ t(`tutorialStep${step}`) }}</div>
         <div class="tut-desc">{{ t(`tutorialStep${step}Desc`) }}</div>
         <div class="tut-tap">{{ t('tutorialTap') }}</div>
@@ -57,10 +57,11 @@
           {{ t('skipTutorial') }}
         </button>
         <div class="row gap-1">
+          <button class="btn btn-ghost" type="button" @click="replayInstructions">{{ t('replayNarration') }}</button>
           <button class="btn" :disabled="step === 1" @click="prev">
             ◀ {{ t('prev') }}
           </button>
-          <button v-if="step < 4" class="btn btn-primary" @click="next">
+          <button v-if="step < stepCount" class="btn btn-primary" @click="next">
             {{ t('next') }} ▶
           </button>
           <button v-else class="btn btn-primary" @click="$emit('done')">
@@ -75,21 +76,23 @@
 <script>
 import Metronome from '../components/Metronome.vue'
 import { i18nMixin } from '../i18n.js'
+import { replayInstructions } from '@/audio/cues.js'
 export default {
   mixins: [i18nMixin],
   components: { Metronome },
-  data() { return { step: 1 } }, // 当前步骤 1..4
+  data() { return { step: 1, stepCount: 5 } },
   computed: {
     leftHandLabel() { return this.lang === 'zh' ? '左手' : 'Left' }, // 左手文案
     rightHandLabel() { return this.lang === 'zh' ? '右手' : 'Right' }, // 右手文案
   },
   methods: {
+    replayInstructions,
     /**
      * <summary>
      * 进入下一步教程
      * </summary>
      */
-    next() { if (this.step < 4) this.step++ },
+    next() { if (this.step < this.stepCount) this.step++ },
     /**
      * <summary>
      * 返回上一步教程
@@ -238,6 +241,7 @@ export default {
   flex-shrink: 0;
   flex-wrap: wrap;
 }
+.tut-actions .row { flex-wrap: wrap; }
 .tut-actions .btn {
   padding: 0.65em 1.2em;
   font-size: clamp(0.9rem, 1.7vmin, 1.2rem);
