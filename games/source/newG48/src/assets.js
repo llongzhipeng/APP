@@ -1,6 +1,5 @@
-/** webpack 静态资源解析（替代 /images /voice 绝对路径） */
+/** webpack 静态资源解析（替代 /images 绝对路径） */
 const __imgCtx = require.context('../public/images', true, /\.(png|jpe?g|gif|svg|webp|bmp)$/i)
-const __voiceCtx = require.context('../public/voice', true, /\.mp3$/i)
 
 /**
  * <summary>
@@ -27,14 +26,4 @@ export function resolveImage(p) {
   try { return __imgCtx(key) } catch (e) {
     return typeof p === 'string' ? p : ''
   }
-}
-
-/**
- * <summary>
- * 解析语音资源为 webpack 打包后的可用 URL
- * </summary>
- */
-export function resolveVoice(p) {
-  const key = normalizeKey(p, ['voice/'])
-  try { return __voiceCtx(key) } catch (e) { return typeof p === 'string' ? p : '' }
 }

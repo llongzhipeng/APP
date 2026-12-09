@@ -804,14 +804,8 @@
     ]
   },
   "newG48": {
-    "overview": "newG48",
-    "steps": [
-      {
-        "anchor": "用鼠标或手指拖动下方的收集器，去接住开心的星星。",
-        "clip": "newG48-step-1",
-        "enAnchor": "Use your mouse or finger to drag the basket to catch happy stars."
-      }
-    ]
+    "overview": "newG48-tap-step-1",
+    "steps": []
   },
   "newG49": {
     "overview": "newG49",

@@ -29,7 +29,7 @@
               <span class="lvl" :class="'lvl'+d.level">{{ d.level }}</span>
               <span>{{ d.happy }}</span>
               <span>{{ d.sad }}</span>
-              <span>{{ d.speedLabel }}</span>
+              <span>×{{ d.speed }}</span>
               <span>×{{ d.coeff }}</span>
             </div>
           </div>
@@ -54,16 +54,7 @@ export default {
   name: 'RulesModal',
   computed: {
     lang() { return i18n.lang },
-    difficulties() {
-      const zh = i18n.lang === 'zh'
-      const speedName = (s) => {
-        if (s <= 0.3) return zh?'极慢':'V.Slow'
-        if (s <= 0.5) return zh?'慢':'Slow'
-        if (s <= 1.0) return zh?'正常':'Normal'
-        return zh?'快':'Fast'
-      }
-      return DIFFICULTIES.map(d => ({ ...d, speedLabel: speedName(d.speed) }))
-    }
+    difficulties() { return DIFFICULTIES },
   },
   methods: { t }
 }

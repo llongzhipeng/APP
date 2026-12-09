@@ -29,63 +29,24 @@
       </div>
     </div>
 
-    <!-- Play area -->
-    <div
-      class="play-area"
-      ref="area"
-      @mousemove="onMove"
-      @pointerdown="onStarPointer"
-    >
-      <img
-        v-for="s in stars"
-        :key="s.id"
-        class="star"
-        :class="{ 'tap-star': tapMode }"
-        :data-star-id="s.id"
-        :src="s.happy ? imgHappy : imgSad"
+    <div class="play-area" :style="{ top: playTop + 'px' }">
+      <button
+        v-for="star in stars"
+        :key="star.id"
+        type="button"
+        class="star tap-star"
+        :data-emotion="star.happy ? 'happy' : 'sad'"
+        :aria-label="t(star.happy ? 'happyStar' : 'sadStar')"
         :style="{
-          left: s.x + 'px',
-          top: s.y + 'px',
+          left: star.x + 'px',
+          top: star.y + 'px',
           width: starSize + 'px',
           height: starSize + 'px'
         }"
-      />
-
-      <div
-        v-if="running && !paused && !tapMode"
-        class="basket"
-        :style="{
-          left: basketX + 'px',
-          top: basketY + 'px',
-          width: basketW + 'px',
-          height: basketH + 'px'
-        }"
+        @click="collectStar(star)"
       >
-        <svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <linearGradient id="basketGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#f59e0b"/>
-              <stop offset="1" stop-color="#a16207"/>
-            </linearGradient>
-          </defs>
-          <ellipse cx="60" cy="94" rx="48" ry="4" fill="rgba(0,0,0,0.4)"/>
-          <path d="M14 32 Q60 8 106 32" stroke="#a16207" stroke-width="5" fill="none" stroke-linecap="round"/>
-          <path d="M14 32 L 106 32 L 96 88 Q94 94 88 94 L 32 94 Q26 94 24 88 Z" fill="url(#basketGrad)"/>
-          <path d="M14 32 L 106 32 L 104 40 L 16 40 Z" fill="#fbbf24"/>
-          <g stroke="#78350f" stroke-width="1.5">
-            <line x1="26" y1="40" x2="30" y2="92"/>
-            <line x1="42" y1="40" x2="42" y2="92"/>
-            <line x1="60" y1="40" x2="60" y2="92"/>
-            <line x1="78" y1="40" x2="78" y2="92"/>
-            <line x1="94" y1="40" x2="90" y2="92"/>
-          </g>
-          <g stroke="#78350f" stroke-width="1.2" fill="none">
-            <path d="M16 52 L 104 52"/>
-            <path d="M18 68 L 102 68"/>
-            <path d="M20 82 L 100 82"/>
-          </g>
-        </svg>
-      </div>
+        <img :src="star.happy ? imgHappy : imgSad" alt="" draggable="false" />
+      </button>
 
       <div
         v-for="f in floats"
@@ -130,13 +91,12 @@
 </template>
 
 <script>
-import { i18n, t } from '../i18n.js'
-import { getDifficulty } from '../difficulty.js'
+import { t } from '../i18n.js'
+import { DIFFICULTIES, getDifficulty } from '../difficulty.js'
 import { saveRecord } from '../store.js'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 import { leavePbGameWindow, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
-import { resolveImage, resolveVoice } from '../assets.js'
-import { usesStarTapInput } from '../input.js'
+import { resolveImage } from '../assets.js'
 import { playQuestionClip } from '@/audio/cues.js'
 
 const IMG_HAPPY = resolveImage('/images/1.png') // 开心星星
@@ -144,7 +104,10 @@ const IMG_SAD = resolveImage('/images/2.png') // 不开心星星
 const IMG_BG = resolveImage('/images/bac.png') // 背景图
 
 const GAME_TYPE = 'qxsjzl' // 情绪收集之旅
-const BASE_FALL_SPEED = 130 // px/sec at speed=1.0
+const BASE_FALL_SPEED = 130
+const STAR_COLUMNS = 5
+const STAR_ROWS = 5
+const STAR_SLOTS = STAR_COLUMNS * STAR_ROWS
 
 export default {
   name: 'GameScreen',
@@ -154,7 +117,9 @@ export default {
   },
   data() {
     return {
-      w: 0, h: 0,
+      playWidth: 0,
+      playHeight: 0,
+      playTop: 0,
       running: false,
       paused: false,
       countdown: 3,
@@ -170,8 +135,7 @@ export default {
       stars: [],
       starSize: 80,
 
-      basketX: 0, basketY: 0,
-      basketW: 120, basketH: 100,
+      fallOffset: 0,
 
       total: 0,
       success: 0,
@@ -190,15 +154,10 @@ export default {
       idCounter: 1,
 
       voiceAudio: null,
-      tapMode: usesStarTapInput(),
-
-      // Top Y below the HUD bar - stars enter from here
-      spawnTopY: 0
     }
   },
   computed: {
     difficulty() { return getDifficulty(this.difficultyLevel) },
-    lang() { return i18n.lang },
     imgHappy() { return IMG_HAPPY },
     imgSad() { return IMG_SAD },
     bgStyle() {
@@ -224,43 +183,17 @@ export default {
   },
   methods: {
     t,
-    playVoice() {
-      if (this.tapMode) {
-        this.voiceAudio = playQuestionClip('newG48-tap-step-2', this.voiceAudio)
-        return
-      }
-      try {
-        const folder = i18n.lang === 'en' ? 'english' : 'chinese'
-        if (this.voiceAudio) { try { this.voiceAudio.pause() } catch(e){} }
-        const audio = new Audio(resolveVoice(`/voice/${folder}/1.mp3`))
-        audio.volume = 1
-        this.voiceAudio = audio
-        const p = audio.play()
-        if (p && typeof p.catch === 'function') p.catch(() => {})
-      } catch (e) { /* ignore */ }
-    },
     resize() {
       const rect = this.$refs.root.getBoundingClientRect()
-      this.w = rect.width
-      this.h = rect.height
-      const min = Math.min(this.w, this.h)
-      this.starSize = Math.max(80, Math.round(min * 0.14))
-      this.basketW = Math.max(90, Math.round(min * 0.16))
-      this.basketH = Math.round(this.basketW * 0.85)
-      // Measure HUD bar bottom edge so stars emerge from below it
-      this.$nextTick(() => {
-        const hud = this.$refs.hudBar
-        if (hud) {
-          const hudRect = hud.getBoundingClientRect()
-          this.spawnTopY = hudRect.bottom - rect.top + 8
-        } else {
-          this.spawnTopY = this.h * 0.13
-        }
-      })
-      if (this.basketX + this.basketW > this.w) this.basketX = this.w - this.basketW
-      if (this.basketY + this.basketH > this.h) this.basketY = this.h - this.basketH - 20
-      if (this.basketX <= 0) this.basketX = this.w / 2 - this.basketW / 2
-      if (this.basketY <= 0) this.basketY = this.h - this.basketH - 40
+      this.playWidth = rect.width
+      this.playTop = this.$refs.hudBar.getBoundingClientRect().bottom - rect.top + 8
+      this.playHeight = Math.max(1, rect.height - this.playTop)
+      // Keep the sprites smaller than their lane and row spacing, even on a narrow screen.
+      const preferredSize = Math.max(72, Math.min(rect.width, rect.height) * 0.14)
+      const columnLimit = this.playWidth / STAR_COLUMNS - 8
+      const rowLimit = (this.playHeight - 8 * STAR_ROWS) / (STAR_ROWS - 1)
+      this.starSize = Math.max(1, Math.floor(Math.min(preferredSize, columnLimit, rowLimit)))
+      this.positionStars()
     },
     formatTime(sec) {
       const s = Math.max(0, Math.ceil(sec))
@@ -289,10 +222,9 @@ export default {
       this.time = 0
       this.windowStart = 0
       this.lastFrameTime = performance.now()
-      this.basketX = this.w / 2 - this.basketW / 2
-      this.basketY = this.h - this.basketH - 40
-      this.spawnInitialStars()
-      this.playVoice() // Voice cue on first entry
+      this.fallOffset = 0
+      this.rebalanceStars()
+      this.voiceAudio = playQuestionClip('newG48-tap-step-2', this.voiceAudio)
       this.loop()
     },
     loop() {
@@ -301,7 +233,7 @@ export default {
       const dt = Math.min(50, now - this.lastFrameTime)
       this.lastFrameTime = now
       if (!this.paused) this.update(dt)
-      this.rafId = requestAnimationFrame(() => this.loop())
+      if (this.running) this.rafId = requestAnimationFrame(() => this.loop())
     },
     update(dt) {
       this.time += dt
@@ -311,18 +243,9 @@ export default {
         this.endGame()
         return
       }
-      // Stars fall straight down. Wrap to top when off-bottom.
-      const speed = BASE_FALL_SPEED * this.difficulty.speed
-      for (const s of this.stars) {
-        s.y += speed * (dt / 1000)
-      }
-      // Recycle off-screen stars back to top (avoid overlap)
-      for (const s of this.stars) {
-        if (s.y > this.h) {
-          this.respawnAtTop(s)
-        }
-      }
-      if (!this.tapMode) this.checkCollisions()
+      const cycleHeight = this.playHeight + this.starSize
+      this.fallOffset = (this.fallOffset + BASE_FALL_SPEED * this.difficulty.speed * dt / 1000) % cycleHeight
+      this.positionStars()
       if (this.time - this.windowStart >= 60000) {
         this.evaluateDifficultyWindow()
         this.windowStart = this.time
@@ -330,106 +253,55 @@ export default {
         this.windowFail = 0
       }
     },
-    // Find non-overlapping X position given a target Y (respecting existing stars)
-    findFreeX(y, excludeId) {
-      const size = this.starSize
-      const pad = 6
-      const maxX = Math.max(1, this.w - size)
-      for (let tries = 0; tries < 25; tries++) {
-        const x = Math.random() * maxX
-        let ok = true
-        for (const other of this.stars) {
-          if (other.id === excludeId) continue
-          if (Math.abs(other.x - x) < size + pad && Math.abs(other.y - y) < size + pad) {
-            ok = false
-            break
-          }
-        }
-        if (ok) return x
-      }
-      let bestX = 0, bestGap = -1
-      for (let i = 0; i < 12; i++) {
-        const x = (i / 11) * maxX
-        let minDist = Infinity
-        for (const other of this.stars) {
-          if (other.id === excludeId) continue
-          if (Math.abs(other.y - y) < size + pad) {
-            const d = Math.abs(other.x - x)
-            if (d < minDist) minDist = d
-          }
-        }
-        if (minDist > bestGap) { bestGap = minDist; bestX = x }
-      }
-      return bestX
+    starY(slot) {
+      const cycleHeight = this.playHeight + this.starSize
+      const row = Math.floor(slot / STAR_COLUMNS)
+      return (this.fallOffset + row * cycleHeight / STAR_ROWS) % cycleHeight - this.starSize
     },
-    respawnAtTop(s) {
-      // Emerge right at HUD bottom edge - never behind the HUD
-      s.y = this.spawnTopY
-      s.x = this.findFreeX(s.y, s.id)
+    starX(slot) {
+      const column = slot % STAR_COLUMNS
+      return (column + 0.5) * this.playWidth / STAR_COLUMNS - this.starSize / 2
     },
-    spawnStar(happy) {
-      // Initial spawn: distributed in the upper portion of the play area (below HUD, not behind it)
-      const playHeight = Math.max(1, this.h - this.spawnTopY - this.starSize)
-      const y = this.spawnTopY + Math.random() * playHeight * 0.5
+    positionStars() {
+      for (const star of this.stars) {
+        const y = this.starY(star.slot)
+        if (y < star.y) star.bornAt = this.time
+        star.x = this.starX(star.slot)
+        star.y = y
+      }
+    },
+    spawnStar(happy, previousSlot) {
+      const occupied = new Set(this.stars.map(star => star.slot))
+      const openSlots = []
+      const visibleSlots = []
+      for (let slot = 0; slot < STAR_SLOTS; slot++) {
+        if (occupied.has(slot) || slot === previousSlot) continue
+        openSlots.push(slot)
+        const y = this.starY(slot)
+        if (y >= 0 && y + this.starSize <= this.playHeight) visibleSlots.push(slot)
+      }
+      const choices = visibleSlots.length ? visibleSlots : openSlots
+      const slot = choices[Math.floor(Math.random() * choices.length)]
       const id = this.idCounter++
-      const x = this.findFreeX(y, id)
-      this.stars.push({ id, happy, x, y, bornAt: this.time })
-    },
-    spawnInitialStars() {
-      this.stars = []
-      const cfg = this.difficulty
-      // Stagger initial y so they enter over time
-      for (let i = 0; i < cfg.happy; i++) this.spawnStar(true)
-      for (let i = 0; i < cfg.sad; i++) this.spawnStar(false)
+      this.stars.push({ id, happy, slot, x: this.starX(slot), y: this.starY(slot), bornAt: this.time })
     },
     rebalanceStars() {
-      const cfg = this.difficulty
-      const happyCount = this.stars.filter(s => s.happy).length
-      const sadCount = this.stars.filter(s => !s.happy).length
-      for (let i = happyCount; i < cfg.happy; i++) this.spawnStar(true)
-      for (let i = sadCount; i < cfg.sad; i++) this.spawnStar(false)
-      if (happyCount > cfg.happy || sadCount > cfg.sad) {
-        const keptHappy = []
-        const keptSad = []
-        for (const s of this.stars) {
-          if (s.happy && keptHappy.length < cfg.happy) keptHappy.push(s)
-          else if (!s.happy && keptSad.length < cfg.sad) keptSad.push(s)
-        }
-        this.stars = [...keptHappy, ...keptSad]
-      }
+      const { happy, sad } = this.difficulty
+      const happyStars = this.stars.filter(star => star.happy).slice(0, happy)
+      const sadStars = this.stars.filter(star => !star.happy).slice(0, sad)
+      this.stars = [...happyStars, ...sadStars]
+      for (let i = happyStars.length; i < happy; i++) this.spawnStar(true)
+      for (let i = sadStars.length; i < sad; i++) this.spawnStar(false)
     },
-    checkCollisions() {
-      const bx = this.basketX, by = this.basketY, bw = this.basketW, bh = this.basketH
-      const pad = 0.12
-      const hx = bx + bw * pad
-      const hy = by + bh * pad
-      const hw = bw * (1 - pad * 2)
-      const hh = bh * (1 - pad * 2)
-      const remaining = []
-      let changed = false
-      for (const s of this.stars) {
-        // Skip stars that haven't fully entered the play area yet
-        if (s.y < this.spawnTopY - this.starSize * 0.5) { remaining.push(s); continue }
-        const overlap =
-          s.x < hx + hw &&
-          s.x + this.starSize > hx &&
-          s.y < hy + hh &&
-          s.y + this.starSize > hy
-        if (overlap) {
-          this.onStarHit(s)
-          changed = true
-        } else {
-          remaining.push(s)
-        }
-      }
-      if (changed) {
-        this.stars = remaining
-        this.rebalanceStars()
-      }
+    collectStar(star) {
+      if (!this.running || this.paused || !this.stars.includes(star)) return
+      this.onStarHit(star)
+      this.stars = this.stars.filter(item => item.id !== star.id)
+      this.spawnStar(star.happy, star.slot)
     },
     onStarHit(s) {
       const cfg = this.difficulty
-      const pts = Math.round(5 * cfg.coeff)
+      const pts = 5 * cfg.coeff
       const delta = s.happy ? pts : -pts
       this.score += delta
       this.total++
@@ -447,41 +319,20 @@ export default {
       const total = this.windowSuccess + this.windowFail
       if (total === 0) return
       const rate = this.windowSuccess / total
-      if (rate > 0.9 && this.difficultyLevel < 6) {
+      if (rate >= 0.9 && this.difficultyLevel < DIFFICULTIES.length) {
         this.difficultyLevel++
         this.showDiffBanner('up', this.difficultyLevel)
         this.rebalanceStars()
-        this.playVoice()
-      } else if (rate < 0.7 && this.difficultyLevel > 1) {
+      } else if (rate <= 0.7 && this.difficultyLevel > 1) {
         this.difficultyLevel--
         this.showDiffBanner('down', this.difficultyLevel)
         this.rebalanceStars()
-        this.playVoice()
       }
     },
     showDiffBanner(type, newLevel) {
       this.diffBanner = { type, newLevel }
       if (this.diffBannerTimer) clearTimeout(this.diffBannerTimer)
       this.diffBannerTimer = setTimeout(() => { this.diffBanner = null }, 2200)
-    },
-    onMove(e) {
-      if (this.tapMode || !this.running || this.paused) return
-      const rect = this.$refs.area.getBoundingClientRect()
-      this.moveBasketTo(e.clientX - rect.left, e.clientY - rect.top)
-    },
-    onStarPointer(e) {
-      if (!this.running || this.paused || (e.pointerType !== 'touch' && !this.tapMode)) return
-      this.tapMode = true
-      const id = Number(e.target.dataset.starId)
-      const star = this.stars.find(item => item.id === id)
-      if (!star) return
-      this.onStarHit(star)
-      this.stars = this.stars.filter(item => item.id !== id)
-      this.rebalanceStars()
-    },
-    moveBasketTo(x, y) {
-      this.basketX = Math.max(0, Math.min(this.w - this.basketW, x - this.basketW / 2))
-      this.basketY = Math.max(0, Math.min(this.h - this.basketH, y - this.basketH / 2))
     },
     onKey(e) {
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
@@ -544,25 +395,26 @@ export default {
 }
 .play-area {
   position: absolute; inset: 0; z-index: 2;
-  cursor: none;
-  touch-action: none;
+  overflow: hidden;
+  touch-action: manipulation;
   user-select: none;
 }
 
 .star {
   position: absolute;
-  pointer-events: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  touch-action: manipulation;
   filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55));
-  will-change: transform, left, top;
 }
-.star.tap-star { pointer-events: auto; touch-action: none; }
-.basket {
-  position: absolute;
+.star img {
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.55));
-  will-change: left, top;
 }
-.basket svg { width: 100%; height: 100%; display: block; }
 
 .float-score {
   position: absolute;
