@@ -1,6 +1,8 @@
 <template>
-  <section class="game-panel" :class="{ 'has-submit': !ocean && config.balls === 2 }">
+  <section class="game-panel">
     <header class="game-header">
+      <progress v-if="!practice" class="timer-bar session-progress" :aria-label="t('trainingProgress')"
+        :value="sessionDuration - sessionLeft" :max="sessionDuration"></progress>
       <div class="hud" :class="{ 'practice-hud': practice }">
         <div v-if="!practice" class="hud-stats">
           <div><span>{{ t('level') }}</span><strong>L{{ level }}</strong></div>
@@ -8,37 +10,36 @@
           <div><span>{{ t('remaining') }}</span><strong :class="{ 'time-low': sessionLeft <= 10000 }">{{ time(sessionLeft) }}</strong></div>
         </div>
         <div class="round-heading">
-          <span v-if="!practice" class="round-label">{{ t('round', { n: round }) }}</span>
-          <h2 aria-live="polite" :class="{ 'good-text': outcome === 'correct', 'bad-text': outcome === 'wrong' || outcome === 'timeout' }">{{ prompt }}</h2>
+          <div class="round-heading-line">
+            <span v-if="!practice" class="round-label">{{ t('round', { n: round }) }}</span>
+            <h2 aria-live="polite" :class="{ 'good-text': outcome === 'correct', 'bad-text': outcome === 'wrong' || outcome === 'timeout' }">{{ prompt }}</h2>
+          </div>
+          <div v-if="phase === 'answer'" class="round-meta">
+            <span>{{ answerHint }}</span>
+            <span v-if="!ocean && config.balls === 2">{{ t('selection', { n: selected.length }) }}</span>
+            <span class="answer-clock">{{ t('answerRemaining') }} <strong>{{ (answerLeft / 1000).toFixed(1) }} {{ t('seconds') }}</strong></span>
+            <progress class="timer-bar answer-progress" :aria-label="t('answerRemaining')" :value="answerLeft" :max="answerMs"></progress>
+          </div>
+          <p v-else-if="phase === 'feedback' && feedbackDetail" class="round-meta">{{ feedbackDetail }}</p>
         </div>
         <slot v-if="practice" name="navigation" />
-        <button v-else class="button secondary small" type="button" @click="pause" ref="pauseButton"><span aria-hidden="true">Ⅱ</span>{{ t('pause') }}</button>
+        <div v-else class="game-controls">
+          <button v-if="!ocean && config.balls === 2" class="button primary small" type="button"
+            :disabled="phase !== 'answer' || selected.length !== config.balls" @click="submit">{{ t('confirm') }}</button>
+          <button class="button secondary small" type="button" @click="pause" ref="pauseButton"><span aria-hidden="true">Ⅱ</span>{{ t('pause') }}</button>
+        </div>
       </div>
-      <progress v-if="!practice" class="timer-bar session-progress" :aria-label="t('trainingProgress')"
-        :value="sessionDuration - sessionLeft" :max="sessionDuration"></progress>
     </header>
-    <OceanBoard v-if="ocean" :lang="lang" :creatures="creatures" :sequence="sequence"
-      :found="found" :wrong-id="wrongId" :active="phase === 'answer'" :feedback="phase === 'feedback'"
-      :paused="paused" @pick="chooseCreature" />
-    <Board v-else
-      :lang="lang" :positions="positions" :targets="targets" :selected="selected"
-      :visible="phase === 'watch' || phase === 'feedback'" :active="phase === 'answer'"
-      :feedback="phase === 'feedback'" :paused="paused" :swap="swap" :swap-ms="config.swapMs"
-      @pick="choose"
-    />
-    <div class="answer-area">
-      <template v-if="phase === 'answer'">
-        <div class="answer-info">
-          <span>{{ answerHint }}</span>
-          <span>{{ t('answerRemaining') }} <strong>{{ (answerLeft / 1000).toFixed(1) }} {{ t('seconds') }}</strong></span>
-        </div>
-        <progress class="timer-bar" :aria-label="t('answerRemaining')" :value="answerLeft" :max="answerMs"></progress>
-        <div v-if="!ocean && config.balls === 2" class="actions answer-actions">
-          <span>{{ t('selection', { n: selected.length }) }}</span>
-          <button class="button primary small" type="button" :disabled="selected.length !== config.balls" @click="submit">{{ t('confirm') }}</button>
-        </div>
-      </template>
-      <p v-else-if="phase === 'feedback' && feedbackDetail" class="outcome-detail">{{ feedbackDetail }}</p>
+    <div class="playfield">
+      <OceanBoard v-if="ocean" :lang="lang" :creatures="creatures" :sequence="sequence"
+        :found="found" :wrong-id="wrongId" :active="phase === 'answer'" :feedback="phase === 'feedback'"
+        :paused="paused" @pick="chooseCreature" />
+      <Board v-else
+        :lang="lang" :positions="positions" :targets="targets" :selected="selected"
+        :visible="phase === 'watch' || phase === 'feedback'" :active="phase === 'answer'"
+        :feedback="phase === 'feedback'" :paused="paused" :swap="swap" :swap-ms="config.swapMs"
+        @pick="choose"
+      />
     </div>
     <dialog ref="pauseDialog" class="dialog" @cancel.prevent="resume">
       <h2>{{ t('paused') }}</h2>

@@ -146,168 +146,200 @@ h1, h2, p, dl, dd { margin: 0; }
 .duration-option strong { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1; }
 .duration-option span { font-size: .875rem; }
 
+.scene-game, .scene-tutorial {
+  --play-bg: #211710;
+  --play-surface: #302218;
+  --play-border: #8b664ba3;
+  --play-ink: #fff1db;
+  --play-muted: #e6cdb2;
+  --play-progress: #ffb456;
+  --play-track: #684831;
+  color: var(--play-ink);
+  background: var(--play-bg);
+}
+.mode-ocean.scene-game, .mode-ocean.scene-tutorial {
+  --play-bg: #08252a;
+  --play-surface: #103239;
+  --play-border: #30606b;
+  --play-ink: #e7fcff;
+  --play-muted: #b6dce0;
+  --play-progress: #58dfde;
+  --play-track: #24525a;
+  color: var(--play-ink);
+  background: var(--play-bg);
+}
 .scene-game .main-shell, .scene-tutorial .main-shell {
   display: flex;
   align-items: stretch;
-  justify-content: center;
-  min-height: 0;
-  padding: 8px clamp(10px, 2vw, 26px) 12px;
-}
-.scene-game .game-panel, .tutorial-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
   width: 100%;
+  padding: 0;
 }
-.tutorial-panel > .game-panel {
+.scene-game .game-panel, .tutorial-panel, .tutorial-panel > .game-panel {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 9px;
+  min-width: 0;
   width: 100%;
 }
-
 .tutorial-bar, .game-header {
   flex: 0 0 auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
+  border-bottom: 1px solid var(--play-border);
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--play-bg);
+}
+.tutorial-bar, .hud {
+  align-items: center;
+  gap: 6px 12px;
+  padding-block: 5px;
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
 }
 .tutorial-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding: 5px 10px;
-}
-.tutorial-instructions {
-  display: flex;
-  align-items: baseline;
-  gap: 6px 12px;
-  flex-wrap: wrap;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  padding-top: calc(5px + env(safe-area-inset-top, 0px));
 }
 .tutorial-instructions h1 {
-  font-size: 1.15rem;
-  line-height: 1.25;
+  font-size: 1.12rem;
+  line-height: 1.22;
 }
 .tutorial-instructions p {
-  color: var(--muted);
-  font-size: .94rem;
-  line-height: 1.4;
+  margin-top: 2px;
+  color: var(--play-muted);
+  font-size: .9rem;
+  line-height: 1.35;
 }
-.tutorial-nav {
-  flex: none;
-  flex-wrap: nowrap;
+.tutorial-nav, .tutorial-actions, .game-controls {
+  display: flex;
+  align-items: center;
   gap: 5px;
 }
+.tutorial-actions { flex-wrap: wrap; }
 
 .hud {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 5px 10px;
 }
 .practice-hud { grid-template-columns: minmax(0, 1fr) auto; }
-.hud-stats { display: flex; gap: 7px; }
+.hud-stats { display: flex; gap: 6px; }
 .hud-stats div {
   display: grid;
   align-content: center;
-  min-width: 53px;
+  min-width: 52px;
   padding: 3px 7px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--play-border);
   border-radius: 7px;
+  background: var(--play-surface);
 }
-.hud-stats span {
-  font-size: .75rem;
-  line-height: 1.15;
-  color: var(--muted);
+.hud-stats span, .round-label, .round-meta {
+  color: var(--play-muted);
+  font-size: .8rem;
+  line-height: 1.25;
 }
 .hud-stats strong {
   font-size: 1.05rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-.hud .button, .tutorial-bar .button { min-height: 44px; padding-block: 4px; }
+.hud .button, .tutorial-bar .button {
+  min-height: 44px;
+  padding: 4px 9px;
+}
+.game-header .button.secondary, .tutorial-bar .button.secondary {
+  color: var(--play-ink);
+  background: var(--play-surface);
+  border-color: var(--play-border);
+}
+.game-header .button.primary, .tutorial-bar .button.primary {
+  color: var(--play-bg);
+  background: var(--play-progress);
+}
 .round-heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 9px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
   min-width: 0;
   text-align: center;
 }
-.round-label {
-  color: var(--muted);
-  font-size: .82rem;
-  white-space: nowrap;
+.round-heading-line, .round-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px 9px;
 }
+.round-label, .answer-clock { white-space: nowrap; }
 .round-heading h2 {
-  min-width: 0;
-  font-size: clamp(.98rem, 1.5vw, 1.18rem);
-  line-height: 1.3;
+  margin: 0;
+  font-size: clamp(.98rem, 1.5vw, 1.16rem);
+  line-height: 1.2;
 }
-.practice-hud .round-heading { justify-content: flex-start; text-align: left; }
-.game-header .session-progress {
+.practice-hud .round-heading { justify-items: start; text-align: left; }
+.practice-hud .round-meta { justify-content: flex-start; }
+
+.timer-bar {
   display: block;
-  width: calc(100% - 20px);
   height: 4px;
-  margin: 0 10px 5px;
+  margin: 0;
+  appearance: none;
+  border: 0;
+  background: var(--play-track);
+}
+.timer-bar::-webkit-progress-bar { background: var(--play-track); }
+.timer-bar::-webkit-progress-value { background: var(--play-progress); }
+.timer-bar::-moz-progress-bar { background: var(--play-progress); }
+.session-progress { width: 100%; }
+.answer-progress {
+  width: clamp(34px, 6vw, 78px);
+  border-radius: 99px;
+  overflow: hidden;
 }
 
-.scene-game .game-panel > .kitchen, .scene-game .game-panel > .ocean-board,
-.tutorial-panel > .kitchen, .tutorial-panel > .ocean-board,
-.tutorial-panel .game-panel > .kitchen, .tutorial-panel .game-panel > .ocean-board {
-  flex: 1 0 auto;
+.playfield { flex: 1; display: flex; min-width: 0; }
+.playfield > :is(.kitchen, .ocean-board),
+.tutorial-panel > :is(.kitchen, .ocean-board) {
+  flex: 1;
   height: auto;
   min-height: clamp(230px, 52vh, 435px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
-.tutorial-panel .flow-actions {
-  margin-top: 0;
-  gap: 6px 10px;
-  flex: 0 0 auto;
-}
-.tutorial-panel .flow-actions .button {
-  min-height: 44px;
+.playfield > .ocean-board, .tutorial-panel > .ocean-board { display: flex; flex-direction: column; }
+.playfield .target-list, .tutorial-panel .target-list {
+  flex: none;
   padding-block: 7px;
+  background: var(--play-surface);
+}
+.playfield .creature-grid, .tutorial-panel .creature-grid {
+  flex: 1;
+  align-self: stretch;
+  grid-auto-rows: minmax(62px, 1fr);
+  padding: clamp(8px, 2.6vh, 22px) clamp(10px, 4vw, 68px);
+  gap: clamp(7px, 1.8vh, 15px) clamp(6px, 2.7vw, 48px);
+}
+.playfield .ocean-creature, .tutorial-panel .ocean-creature {
+  max-width: clamp(44px, 14vmin, 102px);
 }
 
-@media (max-width: 620px) {
-  .tutorial-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .tutorial-bar .tutorial-instructions { display: contents; }
-  .tutorial-bar h1 { grid-column: 1; grid-row: 1; }
+@media (max-width: 850px) {
+  .tutorial-bar { grid-template-columns: minmax(0, 1fr) auto; }
   .tutorial-bar .tutorial-nav { grid-column: 2; grid-row: 1; }
-  .tutorial-bar p { grid-column: 1 / -1; }
+  .tutorial-bar .tutorial-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) {
   .hud:not(.practice-hud) { grid-template-columns: minmax(0, 1fr) auto; }
   .hud:not(.practice-hud) .round-heading {
     grid-column: 1 / -1;
     grid-row: 2;
-    padding: 0 3px 2px;
   }
-  .round-heading { flex-wrap: wrap; }
-}
-@media (max-height: 690px) {
-  .scene-game .creature-grid, .tutorial-panel .creature-grid {
-    padding-block: 10px;
-    row-gap: 7px;
-  }
-  .scene-game .ocean-creature, .tutorial-panel .ocean-creature {
-    max-width: clamp(46px, 12svh, 88px);
-  }
+  .practice-hud { grid-template-columns: minmax(0, 1fr); }
+  .practice-hud .tutorial-actions { grid-row: 1; justify-content: flex-end; }
 }
 .good-text { color: #35663f; }
 .bad-text, .time-low, .save-error { color: #9f3426; }
-.answer-area { min-height: 42px; padding: 0 4px; text-align: center; }
-.has-submit .answer-area { min-height: 90px; }
-.answer-info { display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: .94rem; }
-.answer-info strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.timer-bar { height: 7px; width: 100%; appearance: none; border: 0; border-radius: 999px; background: #e1e4d7; overflow: hidden; }
-.timer-bar::-webkit-progress-bar { background: #e1e4d7; }
-.timer-bar::-webkit-progress-value { background: #477a59; border-radius: 999px; }
-.timer-bar::-moz-progress-bar { background: #477a59; border-radius: 999px; }
-.answer-actions { justify-content: end; margin-top: 5px; }
-.outcome-detail { color: var(--muted); font-weight: 650; }
+.round-heading .good-text, .tutorial-instructions .good-text { color: #a8f0b7; }
+.round-heading .bad-text, .tutorial-instructions .bad-text, .hud-stats .time-low { color: #ffc0a5; }
 
 .result-score { display: grid; justify-items: center; margin-bottom: 20px; color: var(--green); }
 .result-score strong { font-size: 3.5rem; line-height: 1; }

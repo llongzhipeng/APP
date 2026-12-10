@@ -8,7 +8,7 @@ const zh = {
   initialLevel: '起始难度', title: '换碗猜球', brand: '专注力训练', objective: '持续视觉注意力',
   intro: '看清红球藏在哪里，沿着碗的移动轨迹追踪它，最后选出藏球的碗。',
   start: '开始训练', rules: '游戏规则', history: '训练记录', language: 'EN', home: '返回首页',
-  tutorial: '玩法教学', tutorialIntro: '跟着红球的位置，完成一次练习。',
+  tutorial: '玩法教学', tutorialIntro: '盯住藏着红球的碗，等碗停下来再点。',
   practice: '开始练习', tryAgain: '再练一次', skip: '跳过练习', continue: '选择训练时长',
   duration: '训练时长', chooseDuration: '选择训练时长', minute: '分钟', back: '返回',
   ready: '准备好了吗？', watch: '记住红球的位置', cover: '红球藏起来了', shuffle: '跟住移动的碗',
@@ -32,8 +32,8 @@ const zh = {
 }
 
 const en = {
-  listen: 'Replay instructions', returnTraining: 'Back to training', skipAndStart: 'Skip practice and start', artCredits: 'Sea creature art · Twemoji (Twitter, Inc. and contributors)', oceanTitle: 'Ocean Journey', oceanObjective: 'Selective attention and visual search',
-  oceanIntro: 'Dive in and find the sea creatures in the order shown.', oceanTutorial: 'Look at the pictures and names, then find the creatures from left to right.',
+  listen: 'Hear again', returnTraining: 'Back to training', skipAndStart: 'Skip & start', artCredits: 'Sea creature art · Twemoji (Twitter, Inc. and contributors)', oceanTitle: 'Ocean Journey', oceanObjective: 'Selective attention and visual search',
+  oceanIntro: 'Dive in and find the sea creatures in the order shown.', oceanTutorial: 'Tap the creatures in the order shown, left to right.',
   oceanAnswer: 'Find these sea creatures in order', oceanChoose: 'Find the creatures in order · {n} of {total} found',
   oceanNext: 'Next: {name}', targetOrder: 'Search order', oceanCount: 'Creatures', sequenceLength: 'Targets',
   oceanRule: 'Read the pictures and names from left to right, then select those creatures in order.',
@@ -41,8 +41,8 @@ const en = {
   initialLevel: 'Starting level', title: 'Bowl & Ball', brand: 'Focus Training', objective: 'Sustained visual attention',
   intro: 'Watch where the red ball is hidden, follow the bowls as they move, then pick the bowl hiding the ball.',
   start: 'Start training', rules: 'How to play', history: 'Training history', language: '中文', home: 'Home',
-  tutorial: 'Tutorial', tutorialIntro: 'Follow the ball through one practice round.',
-  practice: 'Start practice', tryAgain: 'Practice again', skip: 'Skip practice', continue: 'Choose duration',
+  tutorial: 'Tutorial', tutorialIntro: 'Follow the red ball. Tap its bowl when it stops.',
+  practice: 'Practice', tryAgain: 'Practice again', skip: 'Skip practice', continue: 'Choose duration',
   duration: 'Training duration', chooseDuration: 'Choose your training duration', minute: 'min', back: 'Back',
   ready: 'Ready?', watch: 'Remember where the ball is', cover: 'The ball is hidden', shuffle: 'Follow the moving bowls',
   answer: 'Which bowl is hiding the red ball?', answerTwo: 'Which two bowls are hiding the red balls?',
