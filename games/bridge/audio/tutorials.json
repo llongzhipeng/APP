@@ -183,9 +183,9 @@
         "enAnchor": "Correct = score! Difficulty auto-adjusts"
       },
       {
-        "anchor": "不同种类+翻转",
+        "anchor": "翻转图题中穿插同场景细节题",
         "clip": "game17-step-3",
-        "enAnchor": "Different type + flipped"
+        "enAnchor": "Flipped pictures with some same-scene detail questions"
       }
     ]
   },
@@ -855,5 +855,13 @@
         "enAnchor": "Ex.3: Only eyes shown. Green = correct, red = wrong."
       }
     ]
+  },
+  "newG53": {
+    "overview": "newG53",
+    "steps": []
+  },
+  "newG54": {
+    "overview": "newG54",
+    "steps": []
   }
 }

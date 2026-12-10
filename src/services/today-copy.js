@@ -98,6 +98,7 @@ export const englishGameTitles = {
   kjjx: 'Spatial Mirror', tktxj: 'Space Explorer', rwda: 'Personal Profiles',
   ptds: 'Puzzle Master', szszs: 'Set the Clock', zhzt: 'Paper Fold Detective',
   hyjj: 'Eagle Eyes', jyzbtwz: 'Memory Treasure Map (Positions)', qxsjzl: 'Emotion Collection',
+  hwcq: 'Bowl & Ball', hyzl: 'Ocean Journey',
   aqcfwd: 'Kitchen Safety (Quiz)', cytk: 'Complete the Idiom', ghdr: 'Planning Expert',
   ysdx: 'Read the Eyes',
 }

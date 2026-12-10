@@ -121,6 +121,7 @@ let feedbackTimer = null
 let vhHandler = null
 let pausedAt = 0
 let lastTemplate
+let levelTwoQuestionTypes = []
 function nextTemplate(types) {
   lastTemplate = randItem(types.filter(type => type !== lastTemplate))
   return lastTemplate
@@ -148,12 +149,17 @@ function buildCards() {
   const level = difficulty.value
   const type = nextTemplate(level <= 3 ? EXTENDED_TYPES : TYPES)
   const base = imgPath(type, null, '1.png')
+  let detailQuestion = level >= 3
+  if (level === 2) {
+    if (!levelTwoQuestionTypes.length) levelTwoQuestionTypes = shuffle([false, false, true])
+    detailQuestion = levelTwoQuestionTypes.pop()
+  }
   let odd
-  if (level <= 2) {
+  if (!detailQuestion) {
     const otherType = randItem(EXTENDED_TYPES.filter(item => item !== type))
     odd = imgPath(otherType, null, '1.png')
   } else {
-    const folder = DIFFERENCE_FOLDERS[level - 3]
+    const folder = DIFFERENCE_FOLDERS[Math.max(0, level - 3)]
     const variants = NEW_TYPES.includes(type) ? 1 : DIFF_COUNTS[folder]
     odd = imgPath(type, folder, `${rand(variants) + 1}.png`)
   }

@@ -1,6 +1,6 @@
 <template>
   <div class="tutorial-overlay">
-    <div class="tutorial-box">
+    <div class="tutorial-box" :data-training-clip="`game17-step-${step + 1}`">
       <h2 class="tutorial-title">{{ t.tutorialTitle }}</h2>
       <div class="step-dots">
         <span v-for="i in 3" :key="i" class="dot" :class="{ active: step === i - 1 }"></span>
@@ -72,7 +72,7 @@ const demoCards0 = [
 const levelHints = computed(() => props.lang === 'zh'
   ? [
     { level: 1, desc: '\u4E0D\u540C\u79CD\u7C7B' },
-    { level: 2, desc: '\u4E0D\u540C\u79CD\u7C7B+\u7FFB\u8F6C' },
+    { level: 2, desc: '翻转图题中穿插同场景细节题' },
     { level: 3, desc: '3\u5904\u4EE5\u4E0A\u4E0D\u540C' },
     { level: 4, desc: '3\u5904\u4E0D\u540C' },
     { level: 5, desc: '2\u5904\u4E0D\u540C' },
@@ -80,7 +80,7 @@ const levelHints = computed(() => props.lang === 'zh'
   ]
   : [
     { level: 1, desc: 'Different type' },
-    { level: 2, desc: 'Different type + flipped' },
+    { level: 2, desc: 'Flipped pictures with some same-scene detail questions' },
     { level: 3, desc: '3+ differences' },
     { level: 4, desc: '3 differences' },
     { level: 5, desc: '2 differences' },

@@ -14,5 +14,6 @@ const types = {
   ptds: 'memory', szszs: 'attention', zhzt: 'space', hyjj: 'space',
   jyzbtwz: 'memory', qxsjzl: 'society', aqcfwd: 'attention', cytk: 'language',
   ghdr: 'attention', bqblbd: 'society', ysdx: 'society',
+  hwcq: 'implement', hyzl: 'implement',
 }
 export const getTrainTypeForGame = key => types[key] || 'abstract'

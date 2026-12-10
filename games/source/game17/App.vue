@@ -3,7 +3,7 @@
     <HomePage
       v-if="screen === 'home'"
       :lang="lang"
-      @start="screen = 'tutorial'"
+      @start="openTutorial"
       @rules="showRules = true"
       @history="showHistory = true"
       @toggle-lang="lang = lang === 'zh' ? 'en' : 'zh'"
@@ -43,6 +43,7 @@ import { ref, onMounted, getCurrentInstance } from '@vue/composition-api'
 import { applyBatchTutorialEntry, afterBatchTutorial, isActiveBatchGame } from '@/utils/pbGameBatchEntry'
 import { resolveArchiveId, submitPbGameEndRecord, toPbGameSeconds } from '@/views/game/utils/pbGameAppHelper'
 import { leave } from '@/session'
+import { openTutorialNarration, endTutorialNarration } from '@/audio/cues.js'
 import HomePage from './src/components/HomePage.vue'
 import TutorialModal from './src/components/TutorialModal.vue'
 import DurationSelect from './src/components/DurationSelect.vue'
@@ -69,8 +70,14 @@ function onDurationSelected(d) {
   screen.value = 'game'
 }
 
+function openTutorial() {
+  screen.value = 'tutorial'
+  openTutorialNarration()
+}
+
 function onTutorialDone() {
   if (afterBatchTutorial(GAME_TYPE, onDurationSelected)) return
+  endTutorialNarration()
   screen.value = 'duration'
 }
 
