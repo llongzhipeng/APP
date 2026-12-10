@@ -1,31 +1,38 @@
 <template>
-  <section class="flow-panel tutorial-panel" :data-training-clip="clip">
-    <header v-if="!running" class="tutorial-bar">
-      <div class="tutorial-instructions">
-        <h1>{{ t('tutorial') }}</h1>
-        <p v-if="outcome" class="practice-outcome" :class="outcome === 'correct' ? 'good-text' : 'bad-text'">{{ t(outcome) }}</p>
-        <p v-else>{{ t(ocean ? 'oceanTutorial' : 'tutorialIntro') }}</p>
-      </div>
-      <div class="tutorial-actions">
-        <button class="button small" :class="outcome ? 'secondary' : 'primary'" type="button" @click="startPractice">
-          {{ t(outcome ? 'tryAgain' : 'practice') }}
-        </button>
-        <button class="button secondary small" type="button" @click="replayInstructions">{{ t('listen') }}</button>
-        <button class="button small" :class="outcome ? 'primary' : 'secondary'" type="button" @click="$emit('done')">{{ doneLabel }}</button>
-      </div>
+  <dialog
+    ref="dialog"
+    class="tutorial-panel"
+    :data-training-clip="clip"
+    aria-labelledby="tutorial-title"
+    aria-describedby="tutorial-description"
+    @cancel.prevent="$emit('close')"
+  >
+    <header class="tutorial-header">
+      <h1 id="tutorial-title">{{ t('tutorial') }}</h1>
       <slot name="navigation" />
     </header>
-    <Game v-if="running" :lang="lang" :mode="mode" practice @end="endPractice">
-      <template #navigation>
-        <div class="tutorial-actions">
-          <button class="button secondary small" type="button" @click="$emit('done')">{{ doneLabel }}</button>
-          <slot name="navigation" />
-        </div>
-      </template>
-    </Game>
-    <OceanBoard v-else-if="ocean" :lang="lang" :creatures="creatures" :sequence="sequence" />
-    <Board v-else :lang="lang" :positions="[0, 1]" :targets="[0]" visible />
-  </section>
+    <div class="tutorial-body">
+      <Game v-if="running" :lang="lang" :mode="mode" practice @end="endPractice" />
+      <OceanBoard v-else-if="ocean" :lang="lang" :creatures="creatures" :sequence="sequence" />
+      <Board v-else :lang="lang" :positions="[0, 1]" :targets="[0]" visible />
+      <p
+        id="tutorial-description"
+        class="tutorial-description"
+        :class="{ 'practice-outcome': outcome && !running, 'good-text': outcome === 'correct' && !running, 'bad-text': outcome && outcome !== 'correct' && !running }"
+        aria-live="polite"
+      >
+        {{ t(outcome && !running ? outcome : (ocean ? 'oceanTutorial' : 'tutorialIntro')) }}
+      </p>
+    </div>
+    <footer class="tutorial-actions">
+      <button class="button small tutorial-skip" :class="outcome && !running ? 'primary' : 'secondary'"
+        type="button" @click="$emit('done')">{{ doneLabel }}</button>
+      <button v-if="!running" class="button secondary small" type="button" @click="replayInstructions">{{ t('listen') }}</button>
+      <button v-if="!running" class="button primary small" type="button" @click="startPractice">
+        {{ t(outcome ? 'tryAgain' : 'practice') }}
+      </button>
+    </footer>
+  </dialog>
 </template>
 
 <script>
@@ -52,6 +59,7 @@ export default {
       return this.t(completed ? 'continue' : 'skip')
     },
   },
+  mounted() { this.$refs.dialog.showModal() },
   methods: {
     t(key) { return t(this.lang, key) },
     replayInstructions,

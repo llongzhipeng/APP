@@ -174,53 +174,82 @@ h1, h2, p, dl, dd { margin: 0; }
   width: 100%;
   padding: 0;
 }
-.scene-game .game-panel, .tutorial-panel, .tutorial-panel > .game-panel {
+.scene-game .game-panel {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   width: 100%;
 }
-.tutorial-bar, .game-header {
+.game-header {
   flex: 0 0 auto;
   border-bottom: 1px solid var(--play-border);
   padding-top: env(safe-area-inset-top, 0px);
   background: var(--play-bg);
 }
-.tutorial-bar, .hud {
+.hud {
   align-items: center;
   gap: 6px 12px;
   padding-block: 5px;
   padding-left: max(12px, env(safe-area-inset-left));
   padding-right: max(12px, env(safe-area-inset-right));
 }
-.tutorial-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  padding-top: calc(5px + env(safe-area-inset-top, 0px));
+.tutorial-panel {
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--play-border);
+  border-radius: 18px;
+  color: var(--play-ink);
+  background: var(--play-bg);
+  box-shadow: 0 25px 70px #0009;
+  overflow: hidden;
 }
-.tutorial-instructions h1 {
-  font-size: 1.12rem;
-  line-height: 1.22;
+.tutorial-panel[open] { display: flex; flex-direction: column; }
+.tutorial-panel::backdrop { background: #0a1016b8; }
+.tutorial-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 12px clamp(12px, 3vw, 22px);
+  border-bottom: 1px solid var(--play-border);
 }
-.tutorial-instructions p {
-  margin-top: 2px;
+.tutorial-header h1 { font-size: clamp(1.15rem, 2.9vmin, 1.65rem); line-height: 1.22; }
+.tutorial-body {
+  min-height: 0;
+  padding: 12px clamp(12px, 3vw, 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tutorial-description {
+  margin: 10px 0 0;
   color: var(--play-muted);
-  font-size: .9rem;
-  line-height: 1.35;
+  text-align: center;
+  font-size: clamp(.95rem, 2.2vmin, 1.12rem);
+  line-height: 1.45;
 }
 .tutorial-nav, .tutorial-actions, .game-controls {
   display: flex;
   align-items: center;
   gap: 5px;
 }
-.tutorial-actions { flex-wrap: wrap; }
-
+.tutorial-actions {
+  flex: none;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  padding: 9px clamp(12px, 3vw, 22px) 12px;
+  border-top: 1px solid var(--play-border);
+}
+.tutorial-skip { margin-inline-end: auto; }
 .hud {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.practice-hud { grid-template-columns: minmax(0, 1fr) auto; }
+.practice-hud { grid-template-columns: minmax(0, 1fr); }
 .hud-stats { display: flex; gap: 6px; }
 .hud-stats div {
   display: grid;
@@ -241,16 +270,16 @@ h1, h2, p, dl, dd { margin: 0; }
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-.hud .button, .tutorial-bar .button {
+.hud .button, .tutorial-panel .button {
   min-height: 44px;
   padding: 4px 9px;
 }
-.game-header .button.secondary, .tutorial-bar .button.secondary {
+.game-header .button.secondary, .tutorial-panel .button.secondary {
   color: var(--play-ink);
   background: var(--play-surface);
   border-color: var(--play-border);
 }
-.game-header .button.primary, .tutorial-bar .button.primary {
+.game-header .button.primary, .tutorial-panel .button.primary {
   color: var(--play-bg);
   background: var(--play-progress);
 }
@@ -274,8 +303,6 @@ h1, h2, p, dl, dd { margin: 0; }
   font-size: clamp(.98rem, 1.5vw, 1.16rem);
   line-height: 1.2;
 }
-.practice-hud .round-heading { justify-items: start; text-align: left; }
-.practice-hud .round-meta { justify-content: flex-start; }
 
 .timer-bar {
   display: block;
@@ -296,8 +323,7 @@ h1, h2, p, dl, dd { margin: 0; }
 }
 
 .playfield { flex: 1; display: flex; min-width: 0; }
-.playfield > :is(.kitchen, .ocean-board),
-.tutorial-panel > :is(.kitchen, .ocean-board) {
+.playfield > :is(.kitchen, .ocean-board) {
   flex: 1;
   height: auto;
   min-height: clamp(230px, 52vh, 435px);
@@ -305,7 +331,13 @@ h1, h2, p, dl, dd { margin: 0; }
   border-radius: 0;
   box-shadow: none;
 }
-.playfield > .ocean-board, .tutorial-panel > .ocean-board { display: flex; flex-direction: column; }
+.tutorial-body > :is(.kitchen, .ocean-board),
+.tutorial-panel .playfield > :is(.kitchen, .ocean-board) {
+  height: clamp(176px, 37vh, 270px);
+  min-height: 0;
+  border-radius: 10px;
+}
+.playfield > .ocean-board, .tutorial-body > .ocean-board { display: flex; flex-direction: column; }
 .playfield .target-list, .tutorial-panel .target-list {
   flex: none;
   padding-block: 7px;
@@ -322,24 +354,25 @@ h1, h2, p, dl, dd { margin: 0; }
   max-width: clamp(44px, 14vmin, 102px);
 }
 
-@media (max-width: 850px) {
-  .tutorial-bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .tutorial-bar .tutorial-nav { grid-column: 2; grid-row: 1; }
-  .tutorial-bar .tutorial-actions { grid-column: 1 / -1; }
+.tutorial-panel .creature-grid {
+  grid-auto-rows: minmax(48px, 1fr);
+  padding: 6px 10px;
+  gap: 5px 12px;
 }
+.tutorial-panel .ocean-creature { max-width: clamp(43px, 12vh, 70px); }
+.tutorial-panel .target-list img { width: 25px; height: 25px; }
 @media (max-width: 620px) {
   .hud:not(.practice-hud) { grid-template-columns: minmax(0, 1fr) auto; }
   .hud:not(.practice-hud) .round-heading {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .practice-hud { grid-template-columns: minmax(0, 1fr); }
-  .practice-hud .tutorial-actions { grid-row: 1; justify-content: flex-end; }
+  .tutorial-header .tutorial-nav { flex-wrap: wrap; }
 }
 .good-text { color: #35663f; }
 .bad-text, .time-low, .save-error { color: #9f3426; }
-.round-heading .good-text, .tutorial-instructions .good-text { color: #a8f0b7; }
-.round-heading .bad-text, .tutorial-instructions .bad-text, .hud-stats .time-low { color: #ffc0a5; }
+.round-heading .good-text, .tutorial-description.good-text { color: #a8f0b7; }
+.round-heading .bad-text, .tutorial-description.bad-text, .hud-stats .time-low { color: #ffc0a5; }
 
 .result-score { display: grid; justify-items: center; margin-bottom: 20px; color: var(--green); }
 .result-score strong { font-size: 3.5rem; line-height: 1; }
@@ -384,7 +417,7 @@ h1, h2, p, dl, dd { margin: 0; }
   .brand-mark { width: 29px; height: 29px; border-radius: 8px; }
   .nav { gap: 2px; }
   .nav .button { padding-inline: 7px; }
-  .hud, .tutorial-bar { gap: 5px 8px; padding-inline: 8px; }
+  .hud { gap: 5px 8px; padding-inline: 8px; }
   .hud-stats { gap: 4px; }
   .hud-stats div { min-width: 46px; padding-inline: 4px; }
   .hud .button { padding-inline: 8px; }

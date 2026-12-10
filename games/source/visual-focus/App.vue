@@ -12,7 +12,7 @@
     </header>
     <main class="main-shell">
       <Home v-if="scene === 'home'" :lang="lang" :mode="mode" @start="showTutorial" @rules="overlay = 'rules'" />
-      <Tutorial v-else-if="scene === 'tutorial'" ref="tutorial" :lang="lang" :mode="mode" :clip="clip" :embedded="embedded" @done="onTutorialDone">
+      <Tutorial v-else-if="scene === 'tutorial'" ref="tutorial" :lang="lang" :mode="mode" :clip="clip" :embedded="embedded" @done="onTutorialDone" @close="goHome">
         <template #navigation>
           <nav class="nav tutorial-nav">
             <button class="button secondary language small" type="button" @click="toggleLang">{{ t('language') }}</button>
