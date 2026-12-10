@@ -175,37 +175,50 @@ export function playLevelDown() {
   notes.forEach((f, i) => setTimeout(() => envTone(f, 0.18, 'triangle', 0.22), i * 90))
 }
 
-// ---- Voice prompt (HTMLAudioElement, static file under /voice) ----
-let _voiceEl = null
+// Intro narration must finish before the metronome starts.
+const VOICE_BUFFER_TIMEOUT_MS = 8000
+let cancelPrompt = null
+
 export function playVoice(lang = 'zh') {
+  stopVoice()
   return new Promise((resolve) => {
-    let done = false
-    const finish = () => { if (done) return; done = true; cleanup(); resolve() }
-    let el = null
-    const cleanup = () => {
-      if (!el) return
-      try {
-        el.removeEventListener('ended', finish)
-        el.removeEventListener('error', finish)
-      } catch (e) {}
+    const src = resolveVoice(lang === 'en' ? '/voice/english/1.mp3' : '/voice/chinese/1.mp3')
+    const player = new Audio(src)
+    let waitTimer
+
+    function finish() {
+      if (cancelPrompt !== finish) return
+      cancelPrompt = null
+      clearTimeout(waitTimer)
+      player.removeEventListener('ended', finish)
+      player.removeEventListener('error', finish)
+      player.removeEventListener('waiting', startWaitTimer)
+      player.removeEventListener('playing', clearWaitTimer)
+      player.pause()
+      resolve()
     }
+    function clearWaitTimer() {
+      clearTimeout(waitTimer)
+    }
+    function startWaitTimer() {
+      clearWaitTimer()
+      waitTimer = setTimeout(finish, VOICE_BUFFER_TIMEOUT_MS)
+    }
+
+    cancelPrompt = finish
+    player.addEventListener('ended', finish)
+    player.addEventListener('error', finish)
+    player.addEventListener('waiting', startWaitTimer)
+    player.addEventListener('playing', clearWaitTimer)
+    startWaitTimer()
     try {
-      const src = resolveVoice(lang === 'en' ? '/voice/english/1.mp3' : '/voice/chinese/1.mp3')
-      if (_voiceEl) { try { _voiceEl.pause(); _voiceEl.src = '' } catch (e) {} }
-      el = new Audio(src)
-      _voiceEl = el
-      el.preload = 'auto'
-      el.volume = 1
-      el.addEventListener('ended', finish, { once: true })
-      el.addEventListener('error', finish, { once: true })
-      // Hard fallback: if the file never loads / plays on this device, don't
-      // freeze the game — resolve after 3s at most.
-      setTimeout(finish, 3500)
-      const p = el.play()
-      if (p && typeof p.catch === 'function') p.catch(() => finish())
-    } catch (e) { finish() }
+      player.play()?.catch(finish)
+    } catch {
+      finish()
+    }
   })
 }
+
 export function stopVoice() {
-  if (_voiceEl) { try { _voiceEl.pause(); _voiceEl.src = '' } catch (e) {} _voiceEl = null }
+  cancelPrompt?.()
 }

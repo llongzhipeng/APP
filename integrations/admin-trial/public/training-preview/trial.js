@@ -13,7 +13,7 @@ export function buildTrialURL(game, { channel, difficulty = 1, lang = 'zh' }) {
   if (!/^(?:game|newG)\d+$/.test(game.directory)) throw new Error('无效的游戏目录')
   const url = new URL('games/' + game.directory + '/index.html', base)
   url.search = new URLSearchParams({
-    game: game.gameType, channel, platform: 'h5', mode: 'trial', difficulty, lang, v: 'native-duration-1',
+    game: game.gameType, channel, platform: 'h5', mode: 'trial', difficulty, lang, v: '1.0.37',
   })
   return url
 }
@@ -70,7 +70,6 @@ export function bindTrialBack(frame, onConfirm, lang) {
     if (dialog.open) return
     dialog.returnValue = ''
     dialog.showModal()
-  iframe.src = buildTrialURL(game, { channel, difficulty, lang }).href
     cancel.focus()
   }
 
@@ -102,7 +101,7 @@ export function openTrial(game, { difficulty = 1, lang = 'zh' } = {}) {
   if (!document.querySelector('link[data-training-trial]')) {
     const style = document.createElement('link')
     style.rel = 'stylesheet'
-    style.href = new URL('trial.css?v=native-duration-1', base).href
+    style.href = new URL('trial.css?v=1.0.37', base).href
     style.dataset.trainingTrial = ''
     document.head.append(style)
   }
@@ -129,7 +128,8 @@ export function openTrial(game, { difficulty = 1, lang = 'zh' } = {}) {
 
   function receive(event) {
     if (!isTrialMessage(event, iframe, game.gameType, channel)) return
-    if (event.data.type === 'exit' || event.data.type === 'skip') dialog.close()
+    if (event.data.type === 'exit') confirmation.requestExit()
+    if (event.data.type === 'skip') dialog.close()
   }
 
   dialog.addEventListener('close', () => {

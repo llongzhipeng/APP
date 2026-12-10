@@ -537,6 +537,9 @@ export default {
 html, body, #app { width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; }
 body { background: #0f2744; color: #e8f4fd; }
 #app { height: 100vh; height: calc(var(--real-vh, 1vh) * 100); }
+
+.app, .screen { background: linear-gradient(145deg, #fff7df, #fcebd1); color: #3f3323; }
+
 </style>
 
 <style scoped>
@@ -689,4 +692,7 @@ body { background: #0f2744; color: #e8f4fd; }
 .small-box { min-width: 30vmin; }
 .small-box p { font-size: 2.2vmin; margin-bottom: 3vh; }
 .confirm-btns { display: flex; gap: 2vmin; justify-content: center; }
+
+.app, .screen { background: linear-gradient(145deg, #fff7df, #fcebd1); color: #3f3323; }
+
 </style>

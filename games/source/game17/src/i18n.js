@@ -51,7 +51,7 @@ const messages = {
     cancel: '取消',
     rulesRows: [
       { level: 1, rule: '4张图中3张相同(同类母版)，1张来自其他类型', coeff: 1 },
-      { level: 2, rule: '同难度1，但不同项需上下/左右翻转', coeff: 1.5 },
+      { level: 2, rule: '翻转图题中，每三题穿插一题同场景细节题', coeff: 1.5 },
       { level: 3, rule: '3张相同母版，1张有3处以上不同', coeff: 2 },
       { level: 4, rule: '3张相同母版，1张有3处不同', coeff: 2.5 },
       { level: 5, rule: '3张相同母版，1张有2处不同', coeff: 3 },
@@ -110,7 +110,7 @@ const messages = {
     cancel: 'Cancel',
     rulesRows: [
       { level: 1, rule: '3 same (same type template), 1 from different type', coeff: 1 },
-      { level: 2, rule: 'Same as L1, but odd one is flipped', coeff: 1.5 },
+      { level: 2, rule: 'One in every three is a same-scene detail question, mixed with flipped-picture rounds', coeff: 1.5 },
       { level: 3, rule: '3 same templates, 1 with 3+ differences', coeff: 2 },
       { level: 4, rule: '3 same templates, 1 with 3 differences', coeff: 2.5 },
       { level: 5, rule: '3 same templates, 1 with 2 differences', coeff: 3 },

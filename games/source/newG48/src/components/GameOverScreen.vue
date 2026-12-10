@@ -64,7 +64,7 @@ export default {
     const tick = () => {
       const p = Math.min(1, (performance.now() - start) / dur)
       const eased = 1 - Math.pow(1 - p, 3)
-      this.animatedScore = Math.round(target * eased)
+      this.animatedScore = Math.round(target * eased * 2) / 2
       if (p < 1) requestAnimationFrame(tick)
     }
     tick()

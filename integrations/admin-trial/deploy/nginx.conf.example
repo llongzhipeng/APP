@@ -6,6 +6,7 @@ root /srv/brain-games/public;
 location /training-preview/ {
     try_files $uri =404;
     add_header Content-Security-Policy "frame-ancestors 'self' https://admin.example.com" always;
+    add_header Cache-Control "no-cache" always;
 }
 
 location = /training-preview/play.html {
@@ -18,4 +19,5 @@ location = /training-preview/catalog.json {
     try_files $uri =404;
     add_header Content-Security-Policy "frame-ancestors 'self' https://admin.example.com" always;
     add_header Access-Control-Allow-Origin "https://admin.example.com" always;
+    add_header Cache-Control "no-cache" always;
 }

@@ -42,6 +42,7 @@ import Tutorial from './views/Tutorial.vue'
 import DurationSelect from './views/DurationSelect.vue'
 import Game from './views/Game.vue'
 import { unlockAudio } from './audio.js'
+import { openTutorialNarration, endTutorialNarration } from '@/audio/cues.js'
 import { resolveArchiveId, submitPbGameEndRecord, msToPbGameSeconds } from '@/views/game/utils/pbGameAppHelper'
 import { applyBatchTutorialEntry, afterBatchTutorial } from '@/utils/pbGameBatchEntry'
 import { leavePbGameWindow, shouldShowPbBatchSkip, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
@@ -74,14 +75,17 @@ export default {
   methods: {
     onNav(k) {
       unlockAudio()
-      if (k === 'start') { this.screen = 'tutorial' }
-      else if (k === 'rules') { this.modal = 'rules' }
+      if (k === 'start') {
+        this.screen = 'tutorial'
+        openTutorialNarration()
+      } else if (k === 'rules') { this.modal = 'rules' }
       else if (k === 'history') { this.modal = 'history' }
       else if (k === 'skip') { /* per spec: no functionality */ }
     },
     closeModal() { this.modal = null },
     onTutorialDone() {
       if (afterBatchTutorial(GAME_TYPE, (dur) => this.startGame(dur))) return
+      endTutorialNarration()
       this.screen = 'duration'
     },
     startGame(sec) {

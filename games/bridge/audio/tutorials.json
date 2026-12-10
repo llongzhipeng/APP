@@ -183,9 +183,9 @@
         "enAnchor": "Correct = score! Difficulty auto-adjusts"
       },
       {
-        "anchor": "不同种类+翻转",
+        "anchor": "翻转图题中穿插同场景细节题",
         "clip": "game17-step-3",
-        "enAnchor": "Different type + flipped"
+        "enAnchor": "Flipped pictures with some same-scene detail questions"
       }
     ]
   },
@@ -261,13 +261,7 @@
   },
   "game23": {
     "overview": "game23",
-    "steps": [
-      {
-        "anchor": "挂锁上有形状镂空的锁孔，选择钥匙齿板形状与锁孔一致的那把",
-        "clip": "game23-step-1",
-        "enAnchor": "The padlock has shape keyholes. Pick the key whose bit shape matches."
-      }
-    ]
+    "steps": []
   },
   "game24": {
     "overview": "game24",
@@ -503,26 +497,20 @@
     "overview": "newG25",
     "steps": [
       {
-        "anchor": "屏幕中会出现彩色靶心，请注意目标颜色。",
+        "anchor": "四个靶心一直在。每轮随机亮起一个，点亮起的那个。",
         "clip": "newG25-step-1",
-        "enAnchor": "Colored targets appear on screen. Note the required color."
+        "enAnchor": "All four targets stay visible. Tap the one that lights up."
       },
       {
-        "anchor": "点击对应颜色的靶心即可完成打击。",
+        "anchor": "在 5 秒内点中所有指定颜色的亮靶。",
         "clip": "newG25-step-2",
-        "enAnchor": "Click the matching target to score a hit."
+        "enAnchor": "Hit all lit targets of the requested color within five seconds."
       }
     ]
   },
   "newG26": {
     "overview": "newG26",
-    "steps": [
-      {
-        "anchor": "平板端请直接触摸左右两侧",
-        "clip": "newG26-step-1",
-        "enAnchor": "On tablet, tap the left/right side of screen"
-      }
-    ]
+    "steps": []
   },
   "newG27": {
     "overview": "newG27",
@@ -778,13 +766,7 @@
   },
   "newG45": {
     "overview": "newG45",
-    "steps": [
-      {
-        "anchor": "游戏中，请从四个选项中选出正确的展开图案。",
-        "clip": "newG45-step-1",
-        "enAnchor": "In the game, choose the correct unfolded pattern from four options."
-      }
-    ]
+    "steps": []
   },
   "newG46": {
     "overview": "newG46",
@@ -822,14 +804,8 @@
     ]
   },
   "newG48": {
-    "overview": "newG48",
-    "steps": [
-      {
-        "anchor": "用鼠标或手指拖动下方的收集器，去接住开心的星星。",
-        "clip": "newG48-step-1",
-        "enAnchor": "Use your mouse or finger to drag the basket to catch happy stars."
-      }
-    ]
+    "overview": "newG48-tap-step-1",
+    "steps": []
   },
   "newG49": {
     "overview": "newG49",
@@ -879,5 +855,13 @@
         "enAnchor": "Ex.3: Only eyes shown. Green = correct, red = wrong."
       }
     ]
+  },
+  "newG53": {
+    "overview": "newG53",
+    "steps": []
+  },
+  "newG54": {
+    "overview": "newG54",
+    "steps": []
   }
 }

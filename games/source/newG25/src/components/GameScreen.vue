@@ -33,16 +33,8 @@
       <div class="hud-task">
         <div class="task-title">▬ {{ t.task }} ▬</div>
         <div class="task-content">
-          <div class="task-glove" :style="{'--tc': activeColor.hex}">
-            <svg viewBox="0 0 200 220">
-              <path fill="#f0e8d5" d="M55 175 L145 175 L150 210 L50 210 Z"/>
-              <path :fill="activeColor.hex" d="M60 30 Q60 10 100 10 Q170 10 170 60 L170 110 Q170 140 155 155 L155 175 L45 175 L45 155 Q30 140 30 110 L30 60 Q30 30 60 30 Z M45 100 Q20 95 22 125 Q24 150 45 145 Z"/>
-            </svg>
-          </div>
+          <span v-if="round" class="task-color" :style="{ background: round.color.hex }" aria-hidden="true"></span>
           <div class="task-txt">{{ taskText }}</div>
-          <div class="task-target">
-            <div v-for="c in currentTargetColors" :key="c.key" class="chip" :style="{background: c.hex, boxShadow:`0 0 1.5vmin ${c.hex}`}"></div>
-          </div>
         </div>
       </div>
 
@@ -57,20 +49,21 @@
     <div class="arena">
       <div class="grid-frame">
         <div class="grid" :style="gridStyle">
-          <div v-for="cell in cells" :key="cell.id" class="cell">
-            <div v-if="cell.color" class="target"
-                 :class="{ hit: cell.hit, miss: cell.miss, done: roundDone && !cell.hit, gray: cell.gray }"
-                 :style="{ '--c': cell.color.hex, '--c2': darken(cell.color.hex) }"
-                 @click.stop="onTargetClick(cell, $event)">
-              <div class="stand"></div>
-              <div class="face">
-                <div class="ring r1"></div>
-                <div class="ring r2"></div>
-                <div class="ring r3"></div>
-                <div class="bull"></div>
-                <div class="shine"></div>
-              </div>
-            </div>
+          <div v-for="(cell, index) in cells" :key="index" class="cell">
+            <button type="button" class="target"
+                    :disabled="!cell.color || cell.hit" :class="{ lit: cell.color && !cell.hit }"
+                    :data-color="cell.hit ? null : cell.color?.key"
+                    :aria-label="cell.color && !cell.hit ? t.targetLabels[cell.color.key] : t.inactiveTarget"
+                    :style="targetStyle(cell)"
+                    @click.stop="onTargetClick(cell, $event)">
+              <span class="face" aria-hidden="true">
+                <span class="ring r1"></span>
+                <span class="ring r2"></span>
+                <span class="ring r3"></span>
+                <span class="bull"></span>
+                <span class="shine"></span>
+              </span>
+            </button>
           </div>
         </div>
         <div class="round-bar">
@@ -80,35 +73,7 @@
       <div v-for="p in popups" :key="p.id" class="popup" :class="p.kind" :style="{left: p.x+'px', top: p.y+'px'}">{{ p.text }}</div>
     </div>
 
-    <div class="hint-bottom">
-      <div class="glove-hint">
-        <div v-for="(c, i) in availableColors" :key="c.key" class="hint-glove" :class="{on: i===activeColorIdx}" :style="{color: c.hex}">🥊</div>
-      </div>
-      <span class="hint-txt">{{ t.tips }}</span>
-    </div>
-
-    <!-- Side switch-glove button (tablet-friendly) -->
-    <button v-if="availableColors.length > 1" class="switch-btn"
-            :style="{ '--sc': activeColor.hex, '--sc2': darken(activeColor.hex) }"
-            @click.stop="switchColor">
-      <div class="switch-icon">
-        <svg viewBox="0 0 200 220">
-          <path fill="#f0e8d5" d="M55 175 L145 175 L150 210 L50 210 Z"/>
-          <path :fill="activeColor.hex" d="M60 30 Q60 10 100 10 Q170 10 170 60 L170 110 Q170 140 155 155 L155 175 L45 175 L45 155 Q30 140 30 110 L30 60 Q30 30 60 30 Z M45 100 Q20 95 22 125 Q24 150 45 145 Z"/>
-          <ellipse cx="80" cy="55" rx="16" ry="24" fill="#fff" opacity=".22"/>
-        </svg>
-        <div class="switch-arrows">⇄</div>
-      </div>
-      <div class="switch-label">{{ t.switchColor || 'SWITCH' }}</div>
-      <div class="switch-dots">
-        <span v-for="(c, i) in availableColors" :key="c.key"
-              class="sw-dot" :class="{on: i===activeColorIdx}"
-              :style="{ background: c.hex }"></span>
-      </div>
-    </button>
-
-    <!-- Glove cursor -->
-    <div class="glove-cursor" :style="{ left: mouse.x+'px', top: mouse.y+'px' }" :class="{punch: punching}">
+    <div class="glove-cursor" :style="{ left: mouse.x+'px', top: mouse.y+'px' }">
       <svg viewBox="0 0 200 220" width="100%" height="100%">
         <defs>
           <radialGradient :id="'gg-'+activeColor.key" cx="35%" cy="30%" r="70%">
@@ -142,71 +107,56 @@
 </template>
 
 <script>
-import { getDifficulty, COLOR_POOL, pickColors, shuffle } from '../utils/config'
+import { playQuestionClip } from '@/audio/cues.js'
+import { ADAPTATION_SECONDS, ROUND_TIME_MS, buildRound, getDifficulty } from '../utils/config'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 
 const GAME_TYPE = 'qjyx'
-const GRAY_COLOR = { key: 'gray', hex: '#4a4a55', ring: '#6a6a75', name: { zh: '灰', en: 'GRAY' } }
+const UNLIT = { key: 'neutral', hex: '#b39ca8' }
 
 export default {
   name: 'GameScreen',
   props: ['t', 'duration', 'showBatchSkip'],
   data() {
+    const level = getBatchStartDifficultyForGame(GAME_TYPE)
     return {
-      level: getBatchStartDifficultyForGame(GAME_TYPE),
+      level,
+      pendingLevel: level,
       score: 0,
       timeLeft: this.duration,
-      cells: [],
-      currentTargetColors: [],
-      activeColorIdx: 0,
-      availableColors: [],
-      roundStart: 0,
-      roundMax: 10000,
-      roundTimer: null,
-      mainTimer: null,
-      minuteTimer: null,
+      round: null,
+      roundPct: 0,
       mouse: { x: -200, y: -200 },
       paused: false,
       total: 0, success: 0, fail: 0,
       reactionSum: 0,
-      levelHistory: [],
       winCorrect: 0, winTotal: 0,
       combo: 0,
       popups: [], popupSeq: 0,
       running: false,
-      roundDone: false,      // <-- prevents further scoring after round finished
-      roundHits: 0,
-      roundTargetHits: 1,
-      punching: false,
-      pausedElapsed: 0,
-      currentAudio: null,
-      pendingLevelChangeVoice: false,
-      firstAnnounce: true,
+      handVoice: null,
+      announcedColor: null,
     }
   },
   computed: {
     diff() { return getDifficulty(this.level) },
+    cells() {
+      return this.round?.cells ?? Array.from({ length: this.diff.rows * this.diff.cols }, () => ({ color: null }))
+    },
     gridStyle() {
       return {
-        gridTemplateColumns: `repeat(${this.diff.gridC}, 1fr)`,
-        gridTemplateRows: `repeat(${this.diff.gridR}, 1fr)`,
+        gridTemplateColumns: `repeat(${this.diff.cols}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${this.diff.rows}, minmax(0, 1fr))`,
       }
     },
-    activeColor() { return this.availableColors[this.activeColorIdx] || COLOR_POOL[0] },
-    currentLang() { return this.t.lang === 'EN' ? 'zh' : 'en' },
+    activeColor() { return this.round?.color ?? UNLIT },
     taskText() {
-      const colors = this.currentTargetColors.map(c => c.name[this.currentLang]).join(' / ')
-      if (this.currentLang === 'zh') return `用 ${colors} 拳套打击 ${colors} 靶心`
-      return `HIT the ${colors} target with the ${colors} glove`
-    },
-    roundPct() {
-      const elapsed = Date.now() - this.roundStart
-      return Math.max(0, 100 - (elapsed / this.roundMax) * 100)
+      if (!this.round) return this.t.waitForTarget
+      return this.t.hitPrompt.replace('{target}', this.t.targetLabels[this.round.color.key])
     },
     roundColor() {
-      const p = this.roundPct
-      if (p > 50) return 'linear-gradient(90deg, #22c55e, #a3e635)'
-      if (p > 25) return 'linear-gradient(90deg, #f5b301, #ff8a5b)'
+      if (this.roundPct > 50) return 'linear-gradient(90deg, #22c55e, #a3e635)'
+      if (this.roundPct > 25) return 'linear-gradient(90deg, #f5b301, #ff8a5b)'
       return 'linear-gradient(90deg, #ff5568, #b8102a)'
     }
   },
@@ -219,204 +169,122 @@ export default {
     window.removeEventListener('keydown', this.onKey)
   },
   methods: {
+    targetStyle(cell) {
+      const hex = !cell.hit && cell.color ? cell.color.hex : UNLIT.hex
+      return { '--c': hex, '--c2': this.darken(hex) }
+    },
     darken(hex) { return this.mix(hex, -60) },
     lighten(hex) { return this.mix(hex, 60) },
-    mix(hex, d) {
-      const n = parseInt(hex.slice(1), 16)
-      const clamp = v => Math.max(0, Math.min(255, v))
-      const r = clamp(((n>>16)&255) + d)
-      const g = clamp(((n>>8)&255) + d)
-      const b = clamp((n&255) + d)
-      return '#' + ((r<<16)|(g<<8)|b).toString(16).padStart(6, '0')
+    mix(hex, amount) {
+      const value = parseInt(hex.slice(1), 16)
+      const channel = shift => Math.max(0, Math.min(255, ((value >> shift) & 255) + amount))
+      return '#' + ((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0')
     },
     fmtTime(s) {
       const m = Math.floor(s / 60), ss = s % 60
-      return `${m}:${String(ss).padStart(2,'0')}`
+      return `${m}:${String(ss).padStart(2, '0')}`
     },
     start() {
-      this.level = getBatchStartDifficultyForGame(GAME_TYPE)
       this.running = true
-      this.mainTimer = setInterval(() => {
+      this._mainTimer = setInterval(() => {
         if (this.paused) return
         this.timeLeft--
-        if (this.timeLeft <= 0) this.finish()
+        if (this.timeLeft <= 0) {
+          this.finish()
+        } else if ((this.duration - this.timeLeft) % ADAPTATION_SECONDS === 0) {
+          this.evaluateDifficulty()
+        }
       }, 1000)
-      this.minuteTimer = setInterval(() => {
-        if (this.paused) return
-        this.evaluateDifficulty()
-      }, 60000)
-      this.nextRound()
-      this._raf = () => {
-        this.$forceUpdate()
-        if (this.running) requestAnimationFrame(this._raf)
+      this.waitForTarget()
+      const updateProgress = () => {
+        if (!this.running) return
+        if (this.round && !this.paused) {
+          this.roundPct = 100 * Math.max(0, this._roundDeadline - performance.now()) / ROUND_TIME_MS
+        }
+        this._raf = requestAnimationFrame(updateProgress)
       }
-      requestAnimationFrame(this._raf)
+      this._raf = requestAnimationFrame(updateProgress)
     },
     evaluateDifficulty() {
       if (this.winTotal === 0) return
       const rate = this.winCorrect / this.winTotal
-      let changed = false
-      if (rate >= 0.9 && this.level < 6) { this.level++; changed = true }
-      else if (rate < 0.7 && this.level > 1) { this.level--; changed = true }
-      this.winCorrect = 0; this.winTotal = 0
-      if (changed) this.pendingLevelChangeVoice = true
+      if (rate >= 0.9) this.pendingLevel = Math.min(6, this.level + 1)
+      if (rate <= 0.7) this.pendingLevel = Math.max(1, this.level - 1)
+      this.winCorrect = 0
+      this.winTotal = 0
     },
-    playVoice(track) {
-      try {
-        const dir = this.currentLang === 'zh' ? 'chinese' : 'english'
-        if (this.currentAudio) {
-          this.currentAudio.pause()
-          this.currentAudio.currentTime = 0
-        }
-        const audio = new Audio(`voice/${dir}/${track}.mp3`)
-        this.currentAudio = audio
-        audio.play().catch(() => {})
-        return audio
-      } catch (_) { return null }
+    scheduleRound(action, delay) {
+      clearTimeout(this._roundTimer)
+      this._roundAction = action
+      this._roundDeadline = performance.now() + delay
+      this._roundTimer = setTimeout(() => {
+        if (this.running && !this.paused) action()
+      }, delay)
     },
-    playRoundStartVoice() {
-      // Voice track = target color index + 1 (red=1, blue=2, green=3, yellow=4)
-      const targetKey = this.currentTargetColors[0].key
-      const idx = COLOR_POOL.findIndex(c => c.key === targetKey)
-      const track = idx + 1
-      this.playVoice(track)
+    waitForTarget() {
+      this.round = null
+      this.roundPct = 0
+      this.scheduleRound(this.showTarget, 450 + Math.random() * 450)
     },
-    announceRound() {
-      // Play voice ONLY when:
-      //  - first entry to the game (this.firstAnnounce still true), or
-      //  - difficulty just changed (pendingLevelChangeVoice)
-      if (this.pendingLevelChangeVoice) {
-        this.pendingLevelChangeVoice = false
-        this.firstAnnounce = false
-        // Level change: play "switch glove" prompt (5.mp3), then color prompt
-        const audio = this.playVoice(5)
-        if (audio) {
-          const onEnd = () => {
-            audio.removeEventListener('ended', onEnd)
-            this.playRoundStartVoice()
-          }
-          audio.addEventListener('ended', onEnd)
-          setTimeout(() => {
-            audio.removeEventListener('ended', onEnd)
-            if (this.currentAudio === audio) this.playRoundStartVoice()
-          }, 5000)
-        } else {
-          this.playRoundStartVoice()
-        }
-      } else if (this.firstAnnounce) {
-        this.firstAnnounce = false
-        // First entry to the game: play the color prompt only
-        this.playRoundStartVoice()
+    showTarget() {
+      const levelChanged = this.pendingLevel !== this.level
+      this.level = this.pendingLevel
+      const board = buildRound(this.level)
+      this.round = { ...board, started: performance.now() }
+      this.roundPct = 100
+      this.scheduleRound(this.roundTimeout, ROUND_TIME_MS)
+      if (levelChanged || this.announcedColor !== board.color.key) {
+        this.announcedColor = board.color.key
+        this.handVoice = playQuestionClip('boxing-' + board.color.key, this.handVoice)
       }
-      // Otherwise: no voice — level unchanged, not first round → silent
-    },
-    nextRound() {
-      const d = this.diff
-      const total = d.gridR * d.gridC
-      const cols = pickColors(d.colors)
-      this.availableColors = cols
-      if (this.activeColorIdx >= cols.length) this.activeColorIdx = 0
-
-      // Pick THIS round's target color from the color pool (colors = pool size)
-      const targetColor = shuffle(cols)[0]
-      this.currentTargetColors = [targetColor]
-
-      // Build cells: EXACTLY targetCount cells are the target color, rest are GRAY (unclickable)
-      const need = d.targetCount
-      const arr = []
-      for (let i = 0; i < need; i++) arr.push({ color: targetColor, gray: false })
-      for (let i = need; i < total; i++) arr.push({ color: GRAY_COLOR, gray: true })
-      this.cells = shuffle(arr).map((c, i) => ({
-        id: `${Date.now()}-${i}-${Math.random()}`,
-        color: c.color, gray: c.gray, hit: false, miss: false
-      }))
-      this.roundStart = Date.now()
-      this.roundMax = d.maxTime * 1000
-      this.roundTargetHits = d.targetCount
-      this.roundHits = 0
-      this.roundDone = false
-
-      clearTimeout(this.roundTimer)
-      this.roundTimer = setTimeout(() => this.roundTimeout(), this.roundMax)
-
-      this.announceRound()
     },
     roundTimeout() {
-      if (this.roundDone) return
-      this.roundDone = true
-      // count as fail if user hadn't completed
-      if (this.roundHits < this.roundTargetHits) {
-        this.total++
-        this.fail++
-        this.winTotal++
-        this.combo = 0
-        this.showPopup(window.innerWidth/2, window.innerHeight/2, '⏰ ' + this.t.timeoutTip, 'miss')
-      }
-      this.levelHistory.push(this.level)
-      setTimeout(() => this.nextRound(), 400)
+      if (!this.round) return
+      this.recordAttempt(false)
+      this.showPopup(window.innerWidth / 2, window.innerHeight / 2, '⏰ ' + this.t.timeoutTip, 'miss')
+      this.waitForTarget()
     },
-    onTargetClick(cell, e) {
-      if (this.paused || this.roundDone || cell.hit || cell.miss) return
-      // Must hit the BULLSEYE (center), not just the target ring
-      const rect = e.currentTarget.getBoundingClientRect()
-      const cx = rect.left + rect.width / 2
-      const cy = rect.top + rect.height / 2
-      const dx = e.clientX - cx, dy = e.clientY - cy
-      const dist = Math.sqrt(dx*dx + dy*dy)
-      // Bull area = inner 25% radius of the target (bull + white center ring)
-      const bullR = rect.width * 0.25
-      const hitBull = dist <= bullR
-
-      const isGray = cell.gray
-      const isTargetColor = !isGray && cell.color.key === this.currentTargetColors[0].key
-      const gloveMatch = !isGray && cell.color.key === this.activeColor.key
-      const correct = isTargetColor && gloveMatch && hitBull
-
-      this.punching = true
-      setTimeout(() => this.punching = false, 150)
-
-      const reaction = Date.now() - this.roundStart
+    onTargetClick(cell, event) {
+      if (this.paused || !this.round || cell.hit || !cell.color) return
+      const rect = event.currentTarget.getBoundingClientRect()
+      const centerX = rect.left + rect.width / 2
+      const centerY = rect.top + rect.height / 2
+      const fromKeyboard = event.detail === 0
+      const hitBull = fromKeyboard || Math.hypot(event.clientX - centerX, event.clientY - centerY) <= rect.width * 0.35
+      const correct = cell.color === this.round.color && hitBull
+      this.recordAttempt(correct)
+      if (!correct) {
+        this.showPopup(centerX, centerY, `✗ ${this.t.wrongTip}`, 'miss')
+        this.waitForTarget()
+        return
+      }
+      cell.hit = true
+      this.round.remaining--
+      if (this.round.remaining > 0) {
+        this.showPopup(centerX, centerY, `✓ ${this.t.correctTip}`, 'ok')
+        return
+      }
+      const points = 5 * this.diff.coef
+      this.score += points
+      this.showPopup(centerX, centerY, `✓ ${this.t.correctTip} +${points}`, 'ok')
+      this.waitForTarget()
+    },
+    recordAttempt(correct) {
       this.total++
       this.winTotal++
-      if (correct) {
-        cell.hit = true
-        this.success++
-        this.winCorrect++
-        this.reactionSum += reaction
-        this.combo++
-        const pts = Math.round(5 * this.diff.coef)
-        const bonus = this.combo >= 3 ? Math.floor(this.combo/2) : 0
-        this.score += pts + bonus
-        this.showPopup(e.clientX, e.clientY, `✓ ${this.t.correctTip} +${pts + bonus}`, 'ok')
-        this.roundHits++
-        if (this.roundHits >= this.roundTargetHits) {
-          this.roundDone = true
-          clearTimeout(this.roundTimer)
-          this.levelHistory.push(this.level)
-          setTimeout(() => this.nextRound(), 450)
-        }
-      } else {
-        cell.miss = true
+      if (!correct) {
         this.fail++
         this.combo = 0
-        this.showPopup(e.clientX, e.clientY, `✗ ${this.t.wrongTip}`, 'miss')
-        // Wrong click ends the round
-        this.roundDone = true
-        clearTimeout(this.roundTimer)
-        this.levelHistory.push(this.level)
-        setTimeout(() => this.nextRound(), 700)
+        return
       }
+      this.success++
+      this.winCorrect++
+      this.reactionSum += performance.now() - this.round.started
+      this.combo++
     },
     onMouseMove(e) { this.mouse.x = e.clientX; this.mouse.y = e.clientY },
-    switchColor() {
-      if (this.paused || !this.availableColors.length) return
-      this.activeColorIdx = (this.activeColorIdx + 1) % this.availableColors.length
-    },
-    onKey(e) {
-      if (e.code === 'Space') {
-        e.preventDefault()
-        this.switchColor()
-      } else if (e.code === 'Escape') this.pause()
+    onKey(event) {
+      if (event.code === 'Escape') this.pause()
     },
     showPopup(x, y, text, kind) {
       const id = ++this.popupSeq
@@ -424,22 +292,20 @@ export default {
       setTimeout(() => { this.popups = this.popups.filter(p => p.id !== id) }, 900)
     },
     pause() {
-      if (this.paused) return
+      if (this.paused || !this.running) return
       this.paused = true
-      this.pausedElapsed = Date.now() - this.roundStart
-      // Pause any voice prompt currently playing
-      if (this.currentAudio) {
-        try { this.currentAudio.pause() } catch (_) {}
-      }
+      this._pausedAt = performance.now()
+      this._pausedDelay = Math.max(0, this._roundDeadline - this._pausedAt)
+      clearTimeout(this._roundTimer)
+      this.handVoice?.pause()
     },
     resume() {
+      if (!this.paused) return
+      const pausedFor = performance.now() - this._pausedAt
+      if (this.round) this.round.started += pausedFor
       this.paused = false
-      // shift roundStart so elapsed carries over
-      this.roundStart = Date.now() - this.pausedElapsed
-      // Resume the voice prompt from where it left off
-      if (this.currentAudio) {
-        try { this.currentAudio.play().catch(() => {}) } catch (_) {}
-      }
+      this.scheduleRound(this._roundAction, this._pausedDelay)
+      if (this.handVoice && !this.handVoice.ended) this.handVoice.play().catch(() => {})
     },
     endNow() { this.finish() },
     finish() {
@@ -456,8 +322,10 @@ export default {
     },
     cleanup() {
       this.running = false
-      clearInterval(this.mainTimer); clearInterval(this.minuteTimer); clearTimeout(this.roundTimer)
-      if (this.currentAudio) { try { this.currentAudio.pause() } catch (_) {} this.currentAudio = null }
+      clearInterval(this._mainTimer)
+      clearTimeout(this._roundTimer)
+      cancelAnimationFrame(this._raf)
+      if (this.handVoice) { try { this.handVoice.pause() } catch (_) {} this.handVoice = null }
     }
   }
 }
@@ -514,6 +382,7 @@ export default {
 .hud-task .task-title { color: #8c344f; font-size: 1.2vmin; letter-spacing: 0.5vmin; font-weight: 800; text-align: center; }
 .hud-task .task-content { display: flex; align-items: center; justify-content: center; gap: 1.5vmin; margin-top: 0.3vmin; }
 .hud-task .task-glove { width: 3.6vmin; height: 4vmin; filter: drop-shadow(0 0.4vmin 0.8vmin var(--tc)); flex-shrink: 0; }
+.hud-task .task-color { width: 1.9vmin; height: 1.9vmin; min-width: 12px; min-height: 12px; border-radius: 50%; }
 .hud-task .task-txt { color: #492d38; font-size: 2vmin; font-weight: 800; letter-spacing: 0.15vmin;
   font-family: 'Bebas Neue','Impact',sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-task .task-target { display: flex; gap: 0.4vmin; flex-shrink: 0; }
@@ -555,34 +424,35 @@ export default {
 }
 .ret-btn:hover { background: rgba(255,80,90,.3); border-color: rgba(255,80,90,.5); }
 
-/* Task legacy (unused after moving into HUD) */
-.task-bar { display: none; }
-
 /* Arena */
 .arena { position: relative; z-index: 1; flex: 1; margin: 0 auto;
-  width: min(92vw, 140vmin); display: flex; align-items: flex-start; justify-content: center;
+  width: min(96vw, 150vmin); display: flex; align-items: flex-start; justify-content: center;
   padding: 0.5vmin 2vmin 1vmin;
   min-height: 0;
 }
 .grid-frame {
   position: relative;
   width: 100%; height: 100%;
-  max-height: 82vh;
+  min-height: 0;
   padding: 1.5vmin;
   background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(153,95,116,.08));
   border: 0.3vmin solid rgba(255,255,255,.08); border-radius: 2vmin;
   box-shadow: 0 2vmin 5vmin rgba(0,0,0,.5), 0 0 3vmin rgba(255,60,80,.1) inset;
 }
-.grid { display: grid; gap: 1.5vmin; width: 100%; height: 100%; }
-.cell { display: flex; align-items: center; justify-content: center; position: relative; min-width: 0; min-height: 0; }
-.target { position: relative; width: 100%; height: 100%; max-width: 18vmin; max-height: 18vmin;
-  aspect-ratio: 1; cursor: none; transition: transform .12s; }
-.target .stand {
-  position: absolute; bottom: -1vmin; left: 50%; transform: translateX(-50%);
-  width: 40%; height: 12%; background: linear-gradient(180deg, #4a3020, #1a0e08);
-  border-radius: 0 0 1vmin 1vmin;
-  box-shadow: 0 0.4vmin 0.8vmin rgba(0,0,0,.6);
+.grid { display: grid; gap: clamp(3px, 1vmin, 9px); width: 100%; height: 100%; }
+.cell {
+  display: grid; place-items: center; position: relative; min-width: 0; min-height: 0;
+  container-type: size; border-radius: 1.5vmin; border: 1px solid #e4c6d5;
+  background: rgba(255, 252, 254, .52);
 }
+.target {
+  position: relative; width: min(14vmin, 78%); width: min(78cqw, 78cqh, 20vmin); aspect-ratio: 1;
+  padding: 0; border: 0; border-radius: 50%; cursor: none;
+  background: transparent; touch-action: manipulation;
+}
+ .target:disabled { opacity: .55; }
+.target.lit .face { box-shadow: 0 0 0 .5vmin var(--c), 0 0 2vmin var(--c2); }
+.target:focus-visible { outline: 3px solid #38223b; outline-offset: 4px; }
 .target .face { position: absolute; inset: 0; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--c) 0%, var(--c2) 100%);
   box-shadow:
@@ -605,38 +475,14 @@ export default {
   background: radial-gradient(ellipse, rgba(255,255,255,.5), transparent 70%);
   border-radius: 50%; pointer-events: none;
 }
-.target:hover:not(.done):not(.hit):not(.miss) { transform: scale(1.05) translateY(-0.3vmin); }
-.target:hover .face { box-shadow:
+.target.lit:hover { transform: scale(1.05) translateY(-0.3vmin); }
+.target.lit:hover .face { box-shadow:
     0 1.5vmin 2.5vmin rgba(0,0,0,.6),
     0 0 0 0.4vmin rgba(255,255,255,.2),
     0 -0.3vmin 0.8vmin rgba(0,0,0,.4) inset;
 }
-.target.hit { animation: hitFx .5s forwards; }
-@keyframes hitFx {
-  0%   { transform: scale(1); }
-  30%  { transform: scale(1.35) rotate(10deg); filter: brightness(1.8); }
-  60%  { transform: scale(1.15) rotate(-10deg); }
-  100% { transform: scale(0) rotate(0); opacity: 0; }
-}
-.target.miss { animation: missFx .4s forwards; }
-@keyframes missFx {
-  0%,100% { transform: translateX(0); filter: brightness(1); }
-  20% { transform: translateX(-1vmin); filter: brightness(.6); }
-  40% { transform: translateX(1vmin); filter: brightness(.6); }
-  60% { transform: translateX(-0.8vmin) rotate(-3deg); }
-  80% { transform: translateX(0.8vmin) rotate(3deg); }
-}
-.target.done { opacity: .35; filter: grayscale(.8); transform: scale(.92); pointer-events: none; }
-.target.gray { opacity: .55; }
-.target.gray .face { background: radial-gradient(circle at 35% 30%, #6a6a75 0%, #2a2a30 100%);
-  box-shadow: 0 1vmin 2vmin rgba(0,0,0,.6), 0 -0.3vmin 0.8vmin rgba(0,0,0,.4) inset;
-}
-.target.gray .r2, .target.gray .bull { background: radial-gradient(circle at 35% 30%, #6a6a75 0%, #2a2a30 100%); }
-.target.gray .shine { opacity: .3; }
-.target.gray:hover { opacity: .7; transform: scale(1.02); }
-
 .round-bar { position: absolute; left: 2vmin; right: 2vmin; bottom: 0.6vmin;
-  height: 0.6vmin; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden;
+  height: 0.6vmin; background: #ddc3d0; border-radius: 99px; overflow: hidden;
 }
 .round-fill { height: 100%; transition: width .1s linear;
   box-shadow: 0 0 1vmin currentColor; }
@@ -655,22 +501,13 @@ export default {
   to   { opacity: 0; transform: translate(-50%, -8vmin) scale(.9); }
 }
 
-.hint-bottom { position: relative; z-index: 2;
-  display: flex; align-items: center; justify-content: center; gap: 2vmin;
-  padding: 1.5vmin 0; color: rgba(255,255,255,.5); font-size: 1.6vmin; letter-spacing: 0.3vmin;
-}
-.glove-hint { display: flex; gap: 0.8vmin; }
-.hint-glove { font-size: 2.4vmin; opacity: .25; filter: grayscale(1); transition: all .25s; transform: scale(.85); }
-.hint-glove.on { opacity: 1; filter: none; transform: scale(1.15); text-shadow: 0 0 1vmin currentColor; }
-.hint-txt { font-weight: 600; }
-
 .glove-cursor { position: fixed; pointer-events: none; z-index: 10;
   width: 10vmin; height: 12vmin;
   transform: translate(-25%, -15%) rotate(-15deg);
   transition: transform .1s;
   filter: drop-shadow(0 1vmin 2vmin rgba(0,0,0,.6));
 }
-.glove-cursor.punch { transform: translate(-25%, -15%) rotate(-15deg) scale(0.85); }
+@media (pointer: coarse) { .glove-cursor { display: none; } }
 
 /* Pause */
 .mask { position: fixed; inset: 0; z-index: 100; cursor: default;
@@ -695,59 +532,8 @@ export default {
 .btn:hover { background: rgba(255,255,255,.14); transform: translateY(-0.3vmin); }
 .btn.danger { background: linear-gradient(135deg, #ff3b4c, #b8102a); border-color: transparent;
   box-shadow: 0 1vmin 2vmin rgba(255,60,80,.5); }
-/* === SIDE SWITCH-GLOVE BUTTON (tablet/mobile friendly) === */
-.switch-btn {
-  position: fixed; left: 2vmin; top: 50%; transform: translateY(-50%);
-  z-index: 60; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 0.8vmin;
-  padding: 1.8vmin 1.2vmin;
-  border-radius: 2vmin;
-  background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(0,0,0,.35));
-  border: 0.3vmin solid var(--sc, #fff);
-  box-shadow:
-    0 0 3vmin var(--sc, rgba(255,255,255,.4)),
-    0 0.6vmin 2vmin rgba(0,0,0,.5),
-    inset 0 0 1.5vmin rgba(0,0,0,.3);
-  backdrop-filter: blur(1vmin);
-  color: #fff;
-  transition: all .18s ease-out;
-  user-select: none; -webkit-tap-highlight-color: transparent;
-  animation: switchPulse 2.2s ease-in-out infinite;
+@media (orientation: portrait) {
+  .hud-top { flex-wrap: wrap; justify-content: space-between; }
+  .hud-task { order: 1; flex-basis: 100%; max-width: none; }
 }
-@keyframes switchPulse {
-  0%,100% { box-shadow: 0 0 3vmin var(--sc), 0 0.6vmin 2vmin rgba(0,0,0,.5), inset 0 0 1.5vmin rgba(0,0,0,.3); }
-  50%     { box-shadow: 0 0 5vmin var(--sc), 0 0.6vmin 2vmin rgba(0,0,0,.5), inset 0 0 1.5vmin rgba(0,0,0,.3); }
-}
-.switch-btn:hover { transform: translateY(-50%) scale(1.06); }
-.switch-btn:active { transform: translateY(-50%) scale(.94); }
-.switch-icon { position: relative; width: 8vmin; height: 8vmin; }
-.switch-icon svg { width: 100%; height: 100%;
-  filter: drop-shadow(0 0.4vmin 0.8vmin rgba(0,0,0,.4));
-}
-.switch-arrows {
-  position: absolute; right: -1vmin; bottom: -0.4vmin;
-  width: 3.4vmin; height: 3.4vmin; border-radius: 50%;
-  background: linear-gradient(135deg, #ffd166, #ff8a5b);
-  color: #23150a; font-weight: 900; font-size: 2.2vmin; line-height: 3.4vmin; text-align: center;
-  box-shadow: 0 0.3vmin 0.8vmin rgba(0,0,0,.5);
-}
-.switch-label {
-  font-size: 1.4vmin; font-weight: 800; letter-spacing: 0.25vmin;
-  color: #fff; text-shadow: 0 0.2vmin 0.4vmin rgba(0,0,0,.6);
-}
-.switch-dots { display: flex; gap: 0.5vmin; }
-.sw-dot {
-  width: 1.2vmin; height: 1.2vmin; border-radius: 50%;
-  opacity: .35; border: 0.15vmin solid rgba(255,255,255,.4);
-  transition: all .2s;
-}
-.sw-dot.on {
-  opacity: 1; transform: scale(1.35);
-  box-shadow: 0 0 1.2vmin currentColor;
-  border-color: #fff;
-}
-@media (pointer: fine) {
-  .switch-btn { left: 1.5vmin; padding: 1.2vmin 0.9vmin; }
-}
-
 </style>

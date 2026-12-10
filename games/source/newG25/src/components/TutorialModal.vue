@@ -1,5 +1,5 @@
 <template>
-  <div class="mask">
+  <div class="mask" :data-training-clip="clips[step]">
     <div class="modal">
       <div class="head">
         <div class="step-badge">STEP {{ step+1 }} / {{ steps.length }}</div>
@@ -35,36 +35,17 @@
           <!-- Step 1: Spot targets -->
           <div v-else-if="step===1" class="demo demo-targets">
             <div class="tgrid">
-              <div class="tg-cell"><div class="btarget red highlight"><span></span></div></div>
-              <div class="tg-cell"><div class="btarget blue"><span></span></div></div>
-              <div class="tg-cell"><div class="btarget blue"><span></span></div></div>
-              <div class="tg-cell"><div class="btarget red highlight"><span></span></div></div>
-            </div>
-            <div class="ptr">
-              <svg viewBox="0 0 40 40" width="6vmin" height="6vmin">
-                <path fill="#ffd166" d="M4 4 L36 16 L20 20 L16 36 Z" stroke="#fff" stroke-width="1"/>
-              </svg>
+              <div v-for="slot in 4" :key="slot" class="tg-cell">
+                <div class="btarget" :class="slot === demoSlot ? [demoColor, 'highlight'] : 'neutral'"><span></span></div>
+              </div>
             </div>
           </div>
 
-          <!-- Step 2: Switch glove -->
-          <div v-else-if="step===2" class="demo demo-switch">
-            <div class="switch-row">
-              <div class="glove-mini" :class="{on: switching}">
-                <svg viewBox="0 0 200 220" width="100%" height="100%">
-                  <path fill="#f0e8d5" d="M55 175 L145 175 L150 210 L50 210 Z"/>
-                  <path fill="#e01e35" d="M60 30 Q60 10 100 10 Q170 10 170 60 L170 110 Q170 140 155 155 L155 175 L45 175 L45 155 Q30 140 30 110 L30 60 Q30 30 60 30 Z M45 100 Q20 95 22 125 Q24 150 45 145 Z"/>
-                </svg>
-              </div>
-              <div class="space-key">
-                <div class="key-cap">SPACE</div>
-                <div class="key-hint">↕</div>
-              </div>
-              <div class="glove-mini" :class="{on: !switching}">
-                <svg viewBox="0 0 200 220" width="100%" height="100%">
-                  <path fill="#f0e8d5" d="M55 175 L145 175 L150 210 L50 210 Z"/>
-                  <path fill="#2f80ff" d="M60 30 Q60 10 100 10 Q170 10 170 60 L170 110 Q170 140 155 155 L155 175 L45 175 L45 155 Q30 140 30 110 L30 60 Q30 30 60 30 Z M45 100 Q20 95 22 125 Q24 150 45 145 Z"/>
-                </svg>
+          <!-- Step 2: Pick only the requested color. -->
+          <div v-else-if="step===2" class="demo demo-match">
+            <div class="tgrid">
+              <div v-for="slot in 6" :key="slot" class="tg-cell">
+                <div class="btarget" :class="slot === 1 ? [demoColor, 'highlight'] : slot === 4 ? (demoColor === 'red' ? 'blue' : 'red') : 'neutral'"><span></span></div>
               </div>
             </div>
           </div>
@@ -84,7 +65,7 @@
         </div>
 
         <div class="text-area">
-          <div class="tut-icon">{{ ['👋','👀','⌨️','💥'][step] }}</div>
+          <div class="tut-icon">{{ ['👋','👀','🎯','💥'][step] }}</div>
           <p class="desc">{{ steps[step].desc }}</p>
         </div>
       </div>
@@ -107,10 +88,20 @@
 <script>
 export default {
   name: 'TutorialModal', props: ['t'],
-  data() { return { step: 0, switching: true, _tmr: null } },
+  data() {
+    return { step: 0, demoSlot: 1, demoColor: 'red',
+      clips: ['newG25', 'newG25-step-1', 'newG25-color', 'newG25-step-2'] }
+  },
   computed: { steps() { return this.t.tutorialSteps } },
-  mounted() { this._tmr = setInterval(() => this.switching = !this.switching, 900) },
-  beforeDestroy() { clearInterval(this._tmr) }
+  mounted() {
+    this.demoTimer = setInterval(() => {
+      if (this.step === 1 || this.step === 2) {
+        this.demoSlot = this.demoSlot % 4 + 1
+        this.demoColor = this.demoColor === 'red' ? 'blue' : 'red'
+      }
+    }, 950)
+  },
+  beforeDestroy() { clearInterval(this.demoTimer) }
 }
 </script>
 
@@ -191,34 +182,14 @@ export default {
 
 /* Step 1 */
 .tgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2vmin; }
-.tg-cell { display: flex; align-items: center; justify-content: center; }
-.ptr {
-  position: absolute; top: 20%; right: 20%;
-  animation: pointBob 1.4s ease-in-out infinite;
-  filter: drop-shadow(0 0.5vmin 1vmin rgba(0,0,0,.5));
+.tg-cell {
+  display: grid; place-items: center; width: 15vmin; height: 15vmin;
+  border: 1px solid #d4a9bf; background: #fff9fc; border-radius: 1.5vmin;
 }
-@keyframes pointBob { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(-1vmin, -1vmin);} }
 
-/* Step 2 */
-.demo-switch { gap: 3vmin; }
-.switch-row { display: flex; align-items: center; gap: 3vmin; }
-.glove-mini { width: 14vmin; height: 16vmin; opacity: .3; transition: all .35s; filter: grayscale(.7); }
-.glove-mini.on { opacity: 1; filter: drop-shadow(0 0.5vmin 1vmin rgba(255,60,80,.4)); transform: scale(1.15) rotate(-8deg); }
-.glove-mini:last-child.on { filter: drop-shadow(0 0.5vmin 1vmin rgba(50,120,255,.4)); transform: scale(1.15) rotate(8deg); }
-.space-key { display: flex; flex-direction: column; align-items: center; gap: 0.8vmin; }
-.key-cap {
-  padding: 1.2vmin 2.4vmin; font-family: monospace; font-weight: 800; font-size: 2vmin;
-  background: linear-gradient(180deg, #444, #222);
-  color: #fff; border: 0.3vmin solid #666; border-radius: 1vmin;
-  box-shadow: 0 0.6vmin 0 #111, 0 1vmin 2vmin rgba(0,0,0,.5);
-  letter-spacing: 0.3vmin;
-  animation: keyPress 1.8s infinite;
-}
-@keyframes keyPress {
-  0%,100% { transform: translateY(0); box-shadow: 0 0.6vmin 0 #111, 0 1vmin 2vmin rgba(0,0,0,.5); }
-  50% { transform: translateY(0.4vmin); box-shadow: 0 0.2vmin 0 #111, 0 0.4vmin 1vmin rgba(0,0,0,.5); }
-}
-.key-hint { color: #735264; font-size: 2vmin; }
+.demo-match .tgrid { grid-template-columns: repeat(3, 1fr); }
+.btarget.neutral { background: #aa939f; opacity: .62; }
+.btarget.neutral span { background: #8c7580; }
 
 /* Step 3 */
 .demo-strike { position: relative; }

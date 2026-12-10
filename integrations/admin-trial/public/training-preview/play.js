@@ -1,4 +1,4 @@
-import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js?v=native-duration-1'
+import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js?v=1.0.37'
 
 const params = new URLSearchParams(location.search)
 const title = document.getElementById('game-title')
@@ -70,7 +70,8 @@ async function start() {
   function receive(event) {
     if (!isTrialMessage(event, frame, gameType, channel)) return
     if (event.data.type === 'ready') status.hidden = true
-    if (event.data.type === 'exit' || event.data.type === 'skip') finish(event.data.type)
+    if (event.data.type === 'exit') confirmation.requestExit()
+    if (event.data.type === 'skip') finish('skip')
   }
 
   function finish(type) {

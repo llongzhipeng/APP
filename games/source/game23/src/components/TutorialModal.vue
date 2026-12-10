@@ -1,5 +1,5 @@
 <template>
-  <div class="tutorial-wrap" :style="bgStyle">
+  <div class="tutorial-wrap" :style="bgStyle" :data-training-clip="'game23-step-' + (step + 1)">
     <div class="tutorial-card">
       <h2 class="tut-title">{{ lang === 'zh' ? '游戏教程' : 'Tutorial' }}</h2>
 

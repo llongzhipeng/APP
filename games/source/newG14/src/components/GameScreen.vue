@@ -1098,4 +1098,16 @@ export default {
     border-radius: 0.6rem;
   }
 }
+
+.game-screen { background: #eaf4fa; }
+.bg-image { opacity: 0.16; filter: blur(0.2rem); }
+.bg-veil { background: linear-gradient(180deg, #eaf4fa9c, #e0edfacc); }
+
+
+.hud { background: #f9fcff; border-bottom-color: #c9dbe9; }
+.hud-label, .hud-val, .rule-text, .listen-hint, .replay-btn, .replay-count,
+.on-air-tag .room-label, .input-slot { color: #183e5d; }
+.input-slot { background: #fff; border-color: #88a9be; }
+.on-air-tag { color: #961e32; }
+
 </style>

@@ -56,8 +56,8 @@ export const levelConfig = [
   null,
   { coefficient: 1, optionCount: 2, timeLimit: 10, rule: { zh: '请对以下物品进行正确归类（单一属性）', en: 'Classify the item correctly (single attribute)' } },
   { coefficient: 1.5, optionCount: 2, timeLimit: 10, rule: { zh: '请对以下物品进行正确归类（单一属性）', en: 'Classify the item correctly (single attribute)' } },
-  { coefficient: 2, optionCount: 4, timeLimit: 10, rule: { zh: '请对以下物品进行正确归类（双重属性）', en: 'Classify the item correctly (dual attribute)' } },
-  { coefficient: 2.5, optionCount: 4, timeLimit: 10, rule: { zh: '请对以下物品进行正确归类（双重属性）', en: 'Classify the item correctly (dual attribute)' } },
+  { coefficient: 2, optionCount: 4, timeLimit: 10, rule: { zh: '请找出以下物品中与其他不同的一项', en: 'Find the item that is different from the others' } },
+  { coefficient: 2.5, optionCount: 4, timeLimit: 10, rule: { zh: '请找出以下物品中与其他不同的一项', en: 'Find the item that is different from the others' } },
   { coefficient: 3, optionCount: 4, timeLimit: 10, rule: { zh: '请找出以下物品中与其他不同的一项', en: 'Find the item that is different from the others' } },
   { coefficient: 3.5, optionCount: 4, timeLimit: 10, rule: { zh: '请找出以下物品中与其他不同的一项', en: 'Find the item that is different from the others' } }
 ]
@@ -108,33 +108,7 @@ export function generateQuestion(level) {
     }
   }
 
-  if (level === 3 || level === 4) {
-    const itemIndex = Math.floor(Math.random() * otherItems.length)
-    const item = otherItems[itemIndex]
-    const otherPool = otherItems.filter((_, i) => i !== itemIndex)
-
-    let wrongItems
-    if (level === 4) {
-      // 优先选名称中含共同字符的干扰项，增加混淆难度
-      const nameChars = new Set([...item.name.zh])
-      const similar = otherPool.filter(o => [...o.name.zh].some(ch => nameChars.has(ch)))
-      const dissimilar = otherPool.filter(o => ![...o.name.zh].some(ch => nameChars.has(ch)))
-      wrongItems = shuffle([...similar, ...dissimilar]).slice(0, 3)
-    } else {
-      wrongItems = shuffle(otherPool).slice(0, 3)
-    }
-
-    return {
-      type: 'classify-dual',
-      image: item.src,
-      options: shuffle([
-        { label: { zh: item.name.zh, en: item.name.en }, correct: true },
-        ...wrongItems.map(w => ({ label: { zh: w.name.zh, en: w.name.en }, correct: false }))
-      ])
-    }
-  }
-
-  if (level === 5) {
+  if (level === 3 || level === 5) {
     const pairs = [['fruits', 'vegetable'], ['animal', 'botany']]
     const pair = randomItem(pairs)
     const mainCat = randomItem(pair)
@@ -150,7 +124,7 @@ export function generateQuestion(level) {
     }
   }
 
-  if (level === 6) {
+  if (level === 4 || level === 6) {
     const pairs = [['furniture', 'electric_appliance'], ['metal', 'nonmetal']]
     const pair = randomItem(pairs)
     const mainCat = randomItem(pair)

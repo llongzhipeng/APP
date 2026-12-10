@@ -1,37 +1,42 @@
-// Difficulty configuration per level (1-6)
-// grid: rows x cols targets, colors: number of color kinds, targetCount: how many active target-color targets,
-// maxTime seconds, coef: score coefficient
+export const ROUND_TIME_MS = 5000
+export const ADAPTATION_SECONDS = 30
+
 export const DIFFICULTY = [
-  { level: 1, gridR: 2, gridC: 2, colors: 1, targetCount: 1, maxTime: 10, coef: 1 },
-  { level: 2, gridR: 3, gridC: 3, colors: 2, targetCount: 1, maxTime: 10, coef: 1.5 },
-  { level: 3, gridR: 4, gridC: 4, colors: 2, targetCount: 2, maxTime: 8,  coef: 2 },
-  { level: 4, gridR: 5, gridC: 5, colors: 3, targetCount: 2, maxTime: 8,  coef: 2.5 },
-  { level: 5, gridR: 5, gridC: 6, colors: 3, targetCount: 3, maxTime: 6,  coef: 3 },
-  { level: 6, gridR: 6, gridC: 6, colors: 4, targetCount: 3, maxTime: 6,  coef: 3.5 },
+  { level: 1, rows: 2, cols: 2, litCount: 1, colorCount: 1, targetCount: 1, coef: 1 },
+  { level: 2, rows: 2, cols: 3, litCount: 2, colorCount: 2, targetCount: 1, coef: 1.5 },
+  { level: 3, rows: 3, cols: 3, litCount: 3, colorCount: 2, targetCount: 2, coef: 2 },
+  { level: 4, rows: 3, cols: 4, litCount: 5, colorCount: 3, targetCount: 2, coef: 2.5 },
+  { level: 5, rows: 4, cols: 4, litCount: 7, colorCount: 3, targetCount: 3, coef: 3 },
+  { level: 6, rows: 4, cols: 5, litCount: 9, colorCount: 4, targetCount: 3, coef: 3.5 },
 ]
 
-export const COLOR_POOL = [
-  { key: 'red',    hex: '#ff3b4c', ring: '#ffb0b8', name: { zh: '红', en: 'RED' } },
-  { key: 'blue',   hex: '#2f80ff', ring: '#b7d3ff', name: { zh: '蓝', en: 'BLUE' } },
-  { key: 'green',  hex: '#22c55e', ring: '#a7ecc0', name: { zh: '绿', en: 'GREEN' } },
-  { key: 'yellow', hex: '#f5b301', ring: '#ffe19b', name: { zh: '黄', en: 'YELLOW' } },
+const COLORS = [
+  { key: 'red', hex: '#ff3b4c' },
+  { key: 'blue', hex: '#2f80ff' },
+  { key: 'green', hex: '#278851' },
+  { key: 'gold', hex: '#ad680f' },
 ]
 
 export function getDifficulty(level) {
-  const idx = Math.max(1, Math.min(6, level)) - 1
-  return DIFFICULTY[idx]
+  return DIFFICULTY[Math.max(1, Math.min(DIFFICULTY.length, level)) - 1]
 }
 
-export function pickColors(n) {
-  const arr = COLOR_POOL.slice(0, n)
-  return arr
-}
-
-export function shuffle(arr) {
-  const a = arr.slice()
-  for (let i = a.length - 1; i > 0; i--) {
+export function buildRound(level) {
+  const { rows, cols, litCount, colorCount, targetCount } = getDifficulty(level)
+  const available = COLORS.slice(0, Math.max(2, colorCount))
+  const color = available[Math.floor(Math.random() * available.length)]
+  const distractors = available.filter(candidate => candidate !== color).slice(0, colorCount - 1)
+  const colors = [
+    ...Array(targetCount).fill(color),
+    ...Array.from({ length: litCount - targetCount }, (_, index) => distractors[index % distractors.length]),
+  ]
+  const cells = Array.from({ length: rows * cols }, (_, index) => ({
+    color: colors[index] ?? null,
+    hit: false,
+  }))
+  for (let i = cells.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
+    ;[cells[i], cells[j]] = [cells[j], cells[i]]
   }
-  return a
+  return { color, cells, remaining: targetCount }
 }

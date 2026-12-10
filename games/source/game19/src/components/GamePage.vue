@@ -17,7 +17,7 @@
         </div>
       </div>
       <div class="hud-center">
-        <span class="task-msg">{{ t.gameInstruction }}</span>
+        <span class="task-msg">{{ choiceMode ? t.chooseAssociation : t.gameInstruction }}</span>
       </div>
       <div class="hud-right">
         <button v-if="showBatchSkip" class="back-btn skip-btn" @click="onBatchSkip">⏭ {{ t.skipGame }}</button>
@@ -30,7 +30,7 @@
       :style="`--pairs: ${LEVELS[difficulty - 1].pairs}; --cols: ${colsPerSide}; --rows: ${rowsPerSide}`"
     >
       <!-- Left column -->
-      <div class="card-col" ref="leftColRef">
+      <div class="card-col" :class="{ anchor: choiceMode }" ref="leftColRef">
         <div
           v-for="item in leftItems"
           :key="item.id"
@@ -44,7 +44,7 @@
       </div>
 
       <!-- SVG lines overlay -->
-      <svg class="lines-svg" ref="linesSvgRef">
+      <svg v-if="!choiceMode" class="lines-svg" ref="linesSvgRef">
         <!-- matched lines -->
         <line
           v-for="line in matchedLines"
@@ -55,7 +55,7 @@
       </svg>
 
       <!-- Right column -->
-      <div class="card-col" ref="rightColRef">
+      <div class="card-col" :class="{ choices: choiceMode }" ref="rightColRef">
         <div
           v-for="item in rightItems"
           :key="item.id"
@@ -114,6 +114,7 @@ const LEVELS = [
 ]
 
 const difficulty = ref(getBatchStartDifficultyForGame('lxds'))
+const choiceMode = computed(() => difficulty.value >= 4)
 const colsPerSide = computed(() => LEVELS[difficulty.value - 1].pairs >= 4 ? 2 : 1)
 const rowsPerSide = computed(() => Math.ceil(LEVELS[difficulty.value - 1].pairs / colsPerSide.value))
 const score = ref(0)
@@ -173,20 +174,22 @@ function shuffle(arr) {
 
 function buildRound() {
   const cfg = LEVELS[difficulty.value - 1]
-  const all = Array.from({ length: 10 }, (_, i) => i + 1)
+  const categories = cfg.category === 'simple' ? ['simple'] : ['medium', 'complex']
+  const all = categories.flatMap(category =>
+    Array.from({ length: 10 }, (_, i) => ({ category, folder: i + 1 })))
   shuffle(all)
   const folders = all.slice(0, cfg.pairs)
 
-  const left = folders.map((folder, idx) => ({
+  const left = folders.map(({ category, folder }, idx) => ({
     id: `l-${idx}`, pairId: idx,
-    img: pairImage(cfg.category, folder, 1), state: 'normal',
+    img: pairImage(category, folder, 1), state: 'normal',
   }))
-  const right = folders.map((folder, idx) => ({
+  const right = folders.map(({ category, folder }, idx) => ({
     id: `r-${idx}`, pairId: idx,
-    img: pairImage(cfg.category, folder, 2), state: 'normal',
+    img: pairImage(category, folder, 2), state: 'normal',
   }))
 
-  leftItems.value = shuffle(left)
+  leftItems.value = choiceMode.value ? [left[0]] : shuffle(left)
   rightItems.value = shuffle(right)
   selectedLeft.value = null
   selectedRight.value = null
@@ -212,7 +215,7 @@ function tryMatch(leftItem, rightItem) {
     score.value += Math.round(5 * LEVELS[difficulty.value - 1].coeff)
     totalReactionMs.value += (Date.now() - roundStartTime.value) / 1000
     reactionCount.value++
-    nextTick(() => {
+    if (!choiceMode.value) nextTick(() => {
       const lc = cardCenter(leftItem.id)
       const rc = cardCenter(rightItem.id)
       if (lc && rc) matchedLines.value.push({ key: `${leftItem.id}-${rightItem.id}`, x1: lc.x, y1: lc.y, x2: rc.x, y2: rc.y })
@@ -228,11 +231,19 @@ function tryMatch(leftItem, rightItem) {
     rightItem.state = 'wrong-flash'
     wrongRounds.value++
     showFeedback('wrong')
-    setTimeout(() => { leftItem.state = 'normal'; rightItem.state = 'normal' }, 600)
+    if (choiceMode.value) {
+      matchedLines.value = []
+      checkWindowAdjust()
+      clearTimeout(nextRoundTimer)
+      nextRoundTimer = setTimeout(buildRound, 900)
+    } else {
+      setTimeout(() => { leftItem.state = 'normal'; rightItem.state = 'normal' }, 600)
+    }
   }
 }
 
 function onClickLeft(item) {
+  if (choiceMode.value) return
   if (item.state !== 'normal') return
   if (selectedRight.value) {
     tryMatch(item, selectedRight.value)
@@ -244,6 +255,11 @@ function onClickLeft(item) {
 
 function onClickRight(item) {
   if (item.state !== 'normal') return
+  if (choiceMode.value) {
+    const anchor = leftItems.value[0]
+    if (anchor.state === 'normal') tryMatch(anchor, item)
+    return
+  }
   if (selectedLeft.value) {
     tryMatch(selectedLeft.value, item)
   } else {
@@ -471,4 +487,11 @@ onUnmounted(() => {
 .cbtn.cancel:hover { background: rgba(255,255,255,0.15); }
 .cbtn.confirm { background: linear-gradient(135deg, #1a4a8a, #2a6abf); border: 0.2vmin solid rgba(100,180,255,0.4); color: #c8e0f5; }
 .cbtn.confirm:hover { background: linear-gradient(135deg, #2a5a9a, #3a7acf); }
+ .card-col.anchor { display: flex; justify-content: center; align-items: center; }
+ .card-col.choices { column-gap: 1.5vmin; }
+
+.game-page { background: linear-gradient(135deg, #fff8f1, #fff0de); }
+.hud-item, .task-msg { background: #fffdf9; border-color: #e0c4a3; box-shadow: none; color: #563c25; }
+.hud-label, .hud-value, .level-badge { color: #674025; }
+
 </style>

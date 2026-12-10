@@ -59,12 +59,6 @@
               style="transition: r .12s ease;" />
       <circle cx="100" cy="45" r="6" :fill="accent" />
 
-      <!-- Nameplate：与按键 A / L 一致 -->
-      <rect x="70" y="240" width="60" height="26" rx="4"
-            fill="#0b0f22" stroke="rgba(255,255,255,.15)" />
-      <text x="100" y="258" text-anchor="middle"
-            font-size="14" font-weight="700" font-family="Georgia, serif"
-            :fill="accent">{{ side === 'left' ? 'A' : 'L' }}</text>
     </svg>
 
     <!-- Hint chip -->

@@ -71,8 +71,8 @@ const texts = {
     levels: [
       { lv: 1, rule: '明显归类（水果/蔬菜，动物/植物）', opts: 2, coeff: 1 },
       { lv: 2, rule: '模糊归类（家具/电器，金属/非金属）', opts: 2, coeff: 1.5 },
-      { lv: 3, rule: '双重属性归类（颜色+类型）', opts: 4, coeff: 2 },
-      { lv: 4, rule: '双重属性归类（难度更高）', opts: 4, coeff: 2.5 },
+      { lv: 3, rule: '找出不同的一项', opts: 4, coeff: 2 },
+      { lv: 4, rule: '找出不同的一项', opts: 4, coeff: 2.5 },
       { lv: 5, rule: '找出不同项（明显分类）', opts: 4, coeff: 3 },
       { lv: 6, rule: '找出不同项（模糊分类）', opts: 4, coeff: 3.5 }
     ]
@@ -92,8 +92,8 @@ const texts = {
     levels: [
       { lv: 1, rule: 'Obvious (Fruit/Veg, Animal/Plant)', opts: 2, coeff: 1 },
       { lv: 2, rule: 'Ambiguous (Furniture/Appliance, Metal/Non-metal)', opts: 2, coeff: 1.5 },
-      { lv: 3, rule: 'Dual attribute (color + type)', opts: 4, coeff: 2 },
-      { lv: 4, rule: 'Dual attribute (harder distractors)', opts: 4, coeff: 2.5 },
+      { lv: 3, rule: 'Find the odd one out', opts: 4, coeff: 2 },
+      { lv: 4, rule: 'Find the odd one out', opts: 4, coeff: 2.5 },
       { lv: 5, rule: 'Find the odd one (obvious)', opts: 4, coeff: 3 },
       { lv: 6, rule: 'Find the odd one (ambiguous)', opts: 4, coeff: 3.5 }
     ]

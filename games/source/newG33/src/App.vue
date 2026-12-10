@@ -227,7 +227,7 @@
               :class="['opt-btn', feedback && d === feedback.correct ? 'opt-correct' : '',
                                   feedback && feedback.picked === d && d !== feedback.correct ? 'opt-wrong' : '']"
               :disabled="!!feedback"
-              @click="answer(d)">
+              @click="answer(d, $event)">
               {{ t(dirLabel(d)) }}
             </button>
           </div>
@@ -438,8 +438,9 @@ export default {
       // Play voice prompt: role clip, then item clip.
       voice.playQuestion(this.i18n.state.lang, this.q.askCharKey, this.q.askItem.key)
     },
-    answer(dir) {
+    answer(dir, event) {
       if (this.feedback || this.paused) return
+      if (event.detail > 0) event.currentTarget.blur()
       const rt = Date.now() - this.questionStartAt
       const ok = dir === this.q.correctDir
       this.reactionSum += rt
@@ -795,10 +796,9 @@ body {
   display: flex; align-items: center; justify-content: center; gap: 1vmin;
   box-shadow: 0 0.6vmin 1.4vmin rgba(15,23,42,0.06);
 }
-.opt-btn:not(:disabled):hover {
-  transform: translateY(-3px);
-  border-color: var(--brand-2);
-  box-shadow: 0 1.2vmin 2.4vmin rgba(56,189,248,0.25);
+.opt-btn:focus-visible {
+  outline: 3px solid var(--brand-2);
+  outline-offset: 3px;
 }
 .opt-btn:disabled { cursor: not-allowed; }
 .opt-btn.opt-correct {

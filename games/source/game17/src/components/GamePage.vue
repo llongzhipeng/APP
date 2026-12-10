@@ -87,6 +87,8 @@ const showBatchSkip = shouldShowPbBatchSkip()
 function onBatchSkip() { skipPbBatchGame() }
 
 const TYPES = ['tiger', 'dog', 'birdie', 'duck', 'house', 'people', 'tree', 'women']
+const NEW_TYPES = ['kitten', 'rabbit', 'schoolboy', 'willow']
+const EXTENDED_TYPES = [...TYPES, ...NEW_TYPES]
 const DIFF_COUNTS = { One_difference: 3, Two_difference: 3, Three_difference: 3, Many_differences: 3 }
 
 // State
@@ -118,6 +120,12 @@ let gameTimer = null
 let feedbackTimer = null
 let vhHandler = null
 let pausedAt = 0
+let lastTemplate
+let levelTwoQuestionTypes = []
+function nextTemplate(types) {
+  lastTemplate = randItem(types.filter(type => type !== lastTemplate))
+  return lastTemplate
+}
 
 function rand(n) { return Math.floor(Math.random() * n) }
 function randItem(arr) { return arr[rand(arr.length)] }
@@ -134,72 +142,31 @@ function imgPath(type, sub, file) {
   return spotDiffImage(type, sub, file)
 }
 
-function randomFlip() {
-  const flips = ['scaleX(-1)', 'scaleY(-1)', 'scaleX(-1) scaleY(-1)']
-  return randItem(flips)
-}
+const DIFFERENCE_FOLDERS = ['Many_differences', 'Three_difference', 'Two_difference', 'One_difference']
+const MIRRORED = 'scaleX(-1)'
 
 function buildCards() {
-  const d = difficulty.value
-  let newCards = []
-
-  if (d === 1) {
-    // 3 same type template + 1 different type template
-    const mainType = randItem(TYPES)
-    const otherTypes = TYPES.filter(t => t !== mainType)
-    const oddType = randItem(otherTypes)
-    const mainSrc = imgPath(mainType, null, '1.png')
-    const oddSrc = imgPath(oddType, null, '1.png')
-    newCards = [
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: oddSrc, isOdd: true, transform: null, result: null },
-    ]
-  } else if (d === 2) {
-    const mainType = randItem(TYPES)
-    const otherTypes = TYPES.filter(t => t !== mainType)
-    const oddType = randItem(otherTypes)
-    const mainSrc = imgPath(mainType, null, '1.png')
-    const oddSrc = imgPath(oddType, null, '1.png')
-    const flip = randomFlip()
-    newCards = [
-      { src: mainSrc, isOdd: false, transform: flip, result: null },
-      { src: mainSrc, isOdd: false, transform: flip, result: null },
-      { src: mainSrc, isOdd: false, transform: flip, result: null },
-      { src: oddSrc, isOdd: true, transform: flip, result: null },
-    ]
-  } else if (d === 3) {
-    // 3 same template + 1 from Many_differences
-    const type = randItem(TYPES)
-    const mainSrc = imgPath(type, null, '1.png')
-    const n = DIFF_COUNTS.Many_differences
-    const oddFile = `${rand(n) + 1}.png`
-    const oddSrc = imgPath(type, 'Many_differences', oddFile)
-    newCards = [
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: oddSrc, isOdd: true, transform: null, result: null },
-    ]
-  } else {
-    // d = 4,5,6 → Three_difference, Two_difference, One_difference
-    const folderMap = { 4: 'Three_difference', 5: 'Two_difference', 6: 'One_difference' }
-    const folder = folderMap[d]
-    const type = randItem(TYPES)
-    const mainSrc = imgPath(type, null, '1.png')
-    const n = DIFF_COUNTS[folder]
-    const oddFile = `${rand(n) + 1}.png`
-    const oddSrc = imgPath(type, folder, oddFile)
-    newCards = [
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: mainSrc, isOdd: false, transform: null, result: null },
-      { src: oddSrc, isOdd: true, transform: null, result: null },
-    ]
+  const level = difficulty.value
+  const type = nextTemplate(level <= 3 ? EXTENDED_TYPES : TYPES)
+  const base = imgPath(type, null, '1.png')
+  let detailQuestion = level >= 3
+  if (level === 2) {
+    if (!levelTwoQuestionTypes.length) levelTwoQuestionTypes = shuffle([false, false, true])
+    detailQuestion = levelTwoQuestionTypes.pop()
   }
-
-  cards.value = shuffle(newCards)
+  let odd
+  if (!detailQuestion) {
+    const otherType = randItem(EXTENDED_TYPES.filter(item => item !== type))
+    odd = imgPath(otherType, null, '1.png')
+  } else {
+    const folder = DIFFERENCE_FOLDERS[Math.max(0, level - 3)]
+    const variants = NEW_TYPES.includes(type) ? 1 : DIFF_COUNTS[folder]
+    odd = imgPath(type, folder, `${rand(variants) + 1}.png`)
+  }
+  const transform = level === 2 || (level >= 3 && Math.random() < 0.5) ? MIRRORED : null
+  cards.value = shuffle([base, base, base, odd].map((src, index) => ({
+    src, isOdd: index === 3, transform, result: null,
+  })))
 }
 
 function startRound() {

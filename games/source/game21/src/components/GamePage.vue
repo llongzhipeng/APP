@@ -13,7 +13,7 @@
     </div>
 
     <!-- Ocean -->
-    <div class="ocean">
+    <div class="ocean" ref="ocean">
       <div
         v-for="fish in fishes" :key="fish.id"
         class="fish-wrap"
@@ -54,6 +54,7 @@
 </template>
 
 <script>
+import { playQuestionClip } from '@/audio/cues.js'
 import { fishImage } from '../../utils/images'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 import { leavePbGameWindow, shouldShowPbBatchSkip, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
@@ -76,17 +77,6 @@ function pickNums(level) {
   }
   const shuffled = pool.sort(() => Math.random() - 0.5)
   return shuffled.slice(0, fish)
-}
-
-function randPos(existing, size) {
-  const margin = 20
-  for (let i = 0; i < 100; i++) {
-    const x = margin + Math.random() * (820 - size - margin * 2)
-    const y = margin + Math.random() * (480 - size - margin * 2)
-    const ok = existing.every(e => Math.hypot(e.x - x, e.y - y) > size + 20)
-    if (ok) return { x, y }
-  }
-  return { x: Math.random() * 700, y: Math.random() * 400 }
 }
 
 export default {
@@ -149,6 +139,7 @@ export default {
     }, 1000)
   },
   beforeDestroy() {
+    this.questionVoice?.pause()
     clearInterval(this.gameTimer)
     clearTimeout(this.memTimer)
   },
@@ -156,17 +147,25 @@ export default {
     startRound() {
       const nums = pickNums(this.difficulty)
       const sorted = [...nums].sort((a, b) => a - b)
-      const size = 150
-      const positions = []
+      const ocean = this.$refs.ocean
+      const width = ocean?.clientWidth || window.innerWidth
+      const height = ocean?.clientHeight || window.innerHeight * 0.8
+      const cols = 2
+      const rows = Math.ceil(nums.length / cols)
+      const cellWidth = width / cols
+      const cellHeight = height / rows
+      const size = Math.min(195, cellWidth * 0.78, cellHeight * 0.78)
+      const cells = [0, 1, 2, 3].slice(0, rows * cols).sort(() => Math.random() - 0.5)
       this.fishes = nums.map((num, i) => {
-        const pos = randPos(positions, size)
-        positions.push(pos)
+        const cell = cells[i]
+        const x = (cell % cols) * cellWidth + (cellWidth - size) * (0.25 + Math.random() / 2)
+        const y = Math.floor(cell / cols) * cellHeight + (cellHeight - size) * (0.25 + Math.random() / 2)
         return {
           id: i,
           num,
           sortedIdx: sorted.indexOf(num),
           src: fishImage((i % 4) + 1),
-          style: { left: pos.x + 'px', top: pos.y + 'px', width: size + 'px', height: size + 'px' },
+          style: { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' },
           wrong: false, correct: false, gone: false,
         }
       })
@@ -178,6 +177,7 @@ export default {
         this.memElapsed += 0.1
         if (this.memElapsed >= mem) {
           this.phase = 'click'
+          this.questionVoice = playQuestionClip('fish-question', this.questionVoice)
           this.roundStartTime = Date.now()
         } else {
           this.memTimer = setTimeout(tick, 100)
@@ -326,16 +326,16 @@ export default {
 .fish-num {
   position: absolute; top: 0; right: 0;
   background: #ff6b35; color: #fff; border-radius: 50%;
-  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-  font-size: 20px; font-weight: 900; border: 3px solid #fff;
+  width: clamp(44px, 7vmin, 62px); height: clamp(44px, 7vmin, 62px); display: flex; align-items: center; justify-content: center;
+  font-size: clamp(20px, 3.8vmin, 34px); font-weight: 900; border: 3px solid #fff;
   transition: all 0.3s;
 }
 .fish-num.hidden { background: rgba(0,0,0,0.45); color: transparent; }
 .fish-badge {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 44px; height: 44px; border-radius: 50%;
+  width: clamp(44px, 7vmin, 62px); height: clamp(44px, 7vmin, 62px); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 20px; font-weight: 900; border: 3px solid #fff;
+  font-size: clamp(20px, 3.8vmin, 34px); font-weight: 900; border: 3px solid #fff;
 }
 .correct-badge { background: #4caf50; color: #fff; }
 .wrong-badge { background: #f44336; color: #fff; }

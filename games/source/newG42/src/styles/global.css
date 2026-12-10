@@ -1,6 +1,6 @@
 /* -----------------------------------------------------------------
  * Character Profile · Design system (v2 — minimal, editorial)
- * Muted dark canvas, single accent, generous whitespace, no gradients.
+ * Light neutral canvas with a warm accent.
  * ----------------------------------------------------------------- */
 
 :root {
@@ -9,22 +9,22 @@
   --u: min(1vw, calc(var(--app-h, 100vh) * 0.016));
 
   /* Palette — muted, editorial */
-  --bg:        #0d0f13;
-  --surface:   #14171d;
-  --surface-2: #1a1e26;
-  --line:      #262b35;
-  --line-2:    #333844;
+  --bg:        #f8f2e9;
+  --surface:   #fffdf9;
+  --surface-2: #f2e8db;
+  --line:      #ded0bc;
+  --line-2:    #bfae97;
 
-  --ink:       #eef1f6;
-  --ink-2:     #b7bdc8;
-  --ink-3:     #7c828e;
-  --ink-4:     #4a4f5a;
+  --ink:       #30291f;
+  --ink-2:     #514535;
+  --ink-3:     #635645;
+  --ink-4:     #756653;
 
-  --accent:    #d4b483;  /* warm champagne */
-  --accent-2:  #e6c99a;
-  --ok:        #7cc38e;
-  --bad:       #d97a7a;
-  --warn:      #d9b25a;
+  --accent:    #8a5429;  /* warm champagne */
+  --accent-2:  #704218;
+  --ok:        #286340;
+  --bad:       #a23336;
+  --warn:      #765112;
 
   /* Paper (for dossier card) */
   --paper:     #f4efe3;

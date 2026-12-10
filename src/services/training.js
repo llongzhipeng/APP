@@ -1,11 +1,45 @@
 import { catalogCategory, findGame, games } from './games'
 
 const defaultUrl = 'https://attentiondev.drbrain.net/drain-doctor-service'
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || defaultUrl).trim().replace(/\/+$/, '')
+export const defaultApiBaseUrl = (import.meta.env.VITE_API_BASE_URL || defaultUrl).trim().replace(/\/+$/, '')
+const apiBaseUrlKey = 'training-api-base-url'
 export const demoOnly = import.meta.env.VITE_TRAINING_DEMO === 'true'
 export const demoCode = 'DEMO-2026-001'
 export const demoPin = '123456'
-const sessionKey = demoOnly ? 'training-session:demo' : 'training-pin-session:' + baseUrl
+export function getApiBaseUrl() {
+  return uni.getStorageSync(apiBaseUrlKey) || defaultApiBaseUrl
+}
+
+function sessionKey(baseUrl = getApiBaseUrl()) {
+  return demoOnly ? 'training-session:demo' : 'training-pin-session:' + baseUrl
+}
+
+export function saveApiBaseUrl(value) {
+  const session = getSession()
+  if (!isDemoSession(session)) throw new Error('DEMO_SESSION_REQUIRED')
+
+  let nextUrl = defaultApiBaseUrl
+  if (value !== null) {
+    const input = value.trim()
+    let parsed
+    try {
+      if (!/^https:\/\/[^/]/i.test(input) || /[\s\\?#]/.test(input)) throw new Error()
+      parsed = new URL(input)
+      if (!parsed.hostname || parsed.username || parsed.password) throw new Error()
+    } catch {
+      throw new Error('INVALID_API_URL')
+    }
+    nextUrl = (parsed.origin + parsed.pathname).replace(/\/+$/, '')
+  }
+
+  const oldKey = sessionKey()
+  const nextKey = sessionKey(nextUrl)
+  uni.setStorageSync(nextKey, { token: session.token, patient: session.patient })
+  if (nextUrl === defaultApiBaseUrl) uni.removeStorageSync(apiBaseUrlKey)
+  else uni.setStorageSync(apiBaseUrlKey, nextUrl)
+  if (oldKey !== nextKey) uni.removeStorageSync(oldKey)
+  return nextUrl
+}
 
 export function isDemoSession(session) {
   return session?.token === 'local-demo' && session.patient?.id === 'demo'
@@ -18,12 +52,13 @@ export function dayKey(date = new Date()) {
 }
 
 export function getSession() {
-  const session = uni.getStorageSync(sessionKey)
-  return session?.token && session.patient?.id != null ? session : null
+  const baseUrl = getApiBaseUrl()
+  const session = uni.getStorageSync(sessionKey(baseUrl))
+  return session?.token && session.patient?.id != null ? { ...session, baseUrl } : null
 }
 
 export function logout() {
-  uni.removeStorageSync(sessionKey)
+  uni.removeStorageSync(sessionKey())
   uni.reLaunch({ url: '/pages/login/index' })
 }
 
@@ -31,7 +66,7 @@ function invalidPinError() {
   return Object.assign(new Error('PIN 码不正确'), { code: 'INVALID_PIN' })
 }
 
-function request(path, method, data, token) {
+function request(baseUrl, path, method, data, token) {
   return new Promise((resolve, reject) => {
     uni.request({
       url: baseUrl + path, method, data,
@@ -52,7 +87,7 @@ function request(path, method, data, token) {
           return
         }
         if (token && (statusCode === 401 || String(code) === '401')) {
-          if (getSession()?.token === token) logout()
+          if (getApiBaseUrl() === baseUrl && getSession()?.token === token) logout()
           reject(new Error('登录已过期，请重新登录'))
           return
         }
@@ -65,13 +100,14 @@ function request(path, method, data, token) {
 }
 
 export async function signIn(trainingCode, pin) {
+  const baseUrl = getApiBaseUrl()
   let session
   const isDemoCode = trainingCode.toUpperCase() === demoCode
   if (demoOnly || isDemoCode) {
     if (!isDemoCode || pin !== demoPin) throw invalidPinError()
     session = { token: 'local-demo', patient: { id: 'demo', name: '演示用户', storeNo: 'DEMO-001' } }
   } else {
-    const data = await request('/login/pin', 'POST', { code: trainingCode, pin })
+    const data = await request(baseUrl, '/login/pin', 'POST', { code: trainingCode, pin })
     const user = data?.user
     const archive = data?.archive
     const id = data?.archiveId ?? (typeof archive === 'object' ? archive?.id : archive)
@@ -84,7 +120,8 @@ export async function signIn(trainingCode, pin) {
       patient: { id: Number(id), name: user?.name?.trim() || archive?.name || '档案号 ' + id, storeNo },
     }
   }
-  uni.setStorageSync(sessionKey, session)
+  if (getApiBaseUrl() !== baseUrl) throw new Error('服务器地址已变更，请重新登录')
+  uni.setStorageSync(sessionKey(baseUrl), session)
 }
 
 function normalizeTask(row) {
@@ -117,7 +154,7 @@ export async function getTodayPlan(session) {
   const date = dayKey()
   if (!isDemoSession(session)) {
     const archiveId = session.patient.id
-    const rows = (await request('/pbgamerecord/plan/today', 'GET', { archiveId }, session.token)) ?? []
+    const rows = (await request(session.baseUrl, '/pbgamerecord/plan/today', 'GET', { archiveId }, session.token)) ?? []
     if (!Array.isArray(rows)) throw new Error('今日计划返回格式异常，请刷新重试')
     return { id: archiveId + '-' + date, date, tasks: rows.map(normalizeTask) }
   }
@@ -157,7 +194,7 @@ export async function completeTask(session, planId, task, result) {
       successCount: metric(result.successCount, true), failCount: metric(result.failCount, true),
       trainDuration: Math.round(result.durationSeconds / 60),
     }
-    await request('/pbgamerecord/add', 'POST', record, session.token)
+    await request(session.baseUrl, '/pbgamerecord/add', 'POST', record, session.token)
     return
   }
   const key = demoProgressKey(planId)

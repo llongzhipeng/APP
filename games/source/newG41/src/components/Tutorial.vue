@@ -1,5 +1,5 @@
 <template>
-  <div class="tutorial">
+  <div class="tutorial" :data-training-clip="'newG41-step-' + step">
     <Starfield />
     <div class="content">
       <div class="stage">

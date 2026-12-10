@@ -1,18 +1,20 @@
 # 儿童认知康复训练系统 · 管理端试玩接入
 
-本包复用平板 App v1.0.21 的 75 款游戏。把试玩站部署到独立的静态服务器，管理端通过 iframe 打开指定游戏。医生或管理员使用管理系统现有账号登录。试玩入口无需选择患者或输入平板训练码，结算由游戏展示，试玩站不调用训练记录或今日计划接口。
+本包复用平板 App v1.0.37 的 77 款游戏。把试玩站部署到独立的静态服务器，管理端通过 iframe 打开指定游戏。医生或管理员使用管理系统现有账号登录。试玩入口无需选择患者或输入平板训练码，结算由游戏展示，试玩站不调用训练记录或今日计划接口。
 
 ## 1. 部署独立的游戏服务器
 
-将解压后的 `public/` 作为静态站点根目录。例如游戏域名为 `https://games.example.com`，管理端为 `https://admin.example.com`。
+下载并解压 `admin-training-iframe-v1.0.37.zip`，将其中的 `public/` 作为静态站点根目录。例如游戏域名为 `https://games.example.com`，管理端为 `https://admin.example.com`。
 
 | 地址 | 用途 |
 | --- | --- |
 | `https://games.example.com/training-preview/play.html` | 在浏览器中打开带封面的全部游戏目录 |
 | `https://games.example.com/training-preview/play.html?game=ysdx` | 直接打开「眼神读心」 |
+| `https://games.example.com/training-preview/play.html?game=hwcq` | 直接打开「换碗猜球」 |
+| `https://games.example.com/training-preview/play.html?game=hyzl` | 直接打开「海洋之旅」 |
 | `https://games.example.com/training-preview/catalog.json` | 游戏码、名称、分类和封面地址 |
 
-用 HTTPS 部署，并参考 `deploy/nginx.conf.example` 将管理端域名写进 `Content-Security-Policy` 的 `frame-ancestors`。配置需要覆盖试玩入口和嵌套的游戏 HTML，避免它们被服务器上的 `X-Frame-Options: SAMEORIGIN` 或更严格的同类规则挡住。管理端如已设置 CSP，需要在 `frame-src` 允许游戏服务器。部署到子目录时，调整管理端示例中的资源地址。把新的 `public/training-preview/` 整体部署，入口和游戏构建产物使用同一版本。Nginx 示例让浏览器使用前重新验证 `play.html`，入口页用版本参数加载对应脚本与样式。
+用 HTTPS 部署，并参考 `deploy/nginx.conf.example` 将管理端域名写进 `Content-Security-Policy` 的 `frame-ancestors`。配置需要覆盖试玩入口和嵌套的游戏 HTML，避免它们被服务器上的 `X-Frame-Options: SAMEORIGIN` 或更严格的同类规则挡住。管理端如已设置 CSP，需要在 `frame-src` 允许游戏服务器。部署到子目录时，调整管理端示例中的资源地址。把新的 `public/training-preview/` 整体部署，入口和游戏构建产物使用同一版本。Nginx 示例让浏览器使用前重新验证 `play.html`，入口页用版本参数加载对应脚本与样式，游戏资源和目录在使用缓存前重新验证。
 
 Nginx 示例只允许指定管理端域名跨域读取目录。若需从管理端动态读取目录，可 fetch 该地址，封面路径以目录的 URL 为基准解析。iframe 本身通过浏览器加载页面，跨域消息通过 postMessage 返回。
 

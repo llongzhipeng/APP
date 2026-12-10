@@ -558,6 +558,20 @@
       "category": "社会能力",
       "directory": "newG52",
       "cover": "covers/ysdx.jpg"
+    },
+    {
+      "gameType": "hwcq",
+      "title": "换碗猜球",
+      "category": "注意力",
+      "directory": "newG53",
+      "cover": "covers/hwcq.jpg"
+    },
+    {
+      "gameType": "hyzl",
+      "title": "海洋之旅",
+      "category": "注意力",
+      "directory": "newG54",
+      "cover": "covers/hyzl.jpg"
     }
   ]
 }

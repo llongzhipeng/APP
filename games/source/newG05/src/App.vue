@@ -58,9 +58,9 @@
             </div>
             <div v-else class="tut-step">
               <div class="demo-opts">
-                <button class="opt-btn demo-sel">{{ t('tutItem1') }}</button>
-                <button class="opt-btn demo-sel">{{ t('tutItem2') }}</button>
-                <button class="opt-btn">{{ t('tutItem3') }}</button>
+                <button class="opt-btn demo-sel" :aria-label="t('tutItem1')"><img class="food-picture" :src="foodImage('1f35c')" alt="" draggable="false"></button>
+                <button class="opt-btn demo-sel" :aria-label="t('tutItem2')"><img class="food-picture" :src="foodImage('1f355')" alt="" draggable="false"></button>
+                <button class="opt-btn" :aria-label="t('tutItem3')"><img class="food-picture" :src="foodImage('1f354')" alt="" draggable="false"></button>
               </div>
               <p class="tut-hint">{{ t('tut3') }}</p>
             </div>
@@ -115,7 +115,9 @@
               :class="{ sel: picked.includes(o.key), ok: resultMap[o.key]==='ok', err: resultMap[o.key]==='err', miss: resultMap[o.key]==='miss' }"
               :disabled="showFb"
               @click="pick(o.key)"
-            >{{ o.name }}</button>
+              :aria-label="o.name"
+              :title="o.name"
+            ><img class="food-picture" :src="foodImage(o.image)" alt="" draggable="false"></button>
           </div>
           <div v-if="!ordering && opts.length" class="progress">
             {{ t('progress') }}: {{ picked.length }} / {{ order.length }}
@@ -155,19 +157,20 @@
 </template>
 
 <script>
+import { playQuestionClip } from '@/audio/cues.js'
 import { resolveImage, resolveVoice } from './assets'
 import { resolveArchiveId, submitPbGameEndRecord, toPbGameSeconds } from '@/views/game/utils/pbGameAppHelper'
 import { applyBatchTutorialEntry, afterBatchTutorial, getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 import { leavePbGameWindow, shouldShowPbBatchSkip, skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
 
 const FOODS = [
-  {e:'🍜',zh:'面条',en:'Noodles'},{e:'🍚',zh:'米饭',en:'Rice'},{e:'🍱',zh:'便当',en:'Bento'},
-  {e:'🍣',zh:'寿司',en:'Sushi'},{e:'🍛',zh:'咖喱',en:'Curry'},{e:'🍝',zh:'意面',en:'Pasta'},
-  {e:'🥗',zh:'沙拉',en:'Salad'},{e:'🍲',zh:'火锅',en:'Hotpot'},{e:'🥩',zh:'牛排',en:'Steak'},
-  {e:'🍗',zh:'鸡腿',en:'Chicken'},{e:'🍤',zh:'炸虾',en:'Shrimp'},{e:'🥟',zh:'饺子',en:'Dumplings'},
-  {e:'🌮',zh:'玉米卷',en:'Taco'},{e:'🍕',zh:'披萨',en:'Pizza'},{e:'🍔',zh:'汉堡',en:'Burger'},
-  {e:'🌭',zh:'热狗',en:'Hotdog'},{e:'🥪',zh:'三明治',en:'Sandwich'},{e:'🍰',zh:'蛋糕',en:'Cake'},
-  {e:'🧆',zh:'丸子',en:'Falafel'},{e:'🍦',zh:'冰淇淋',en:'Ice Cream'},
+  {image:'1f35c',zh:'面条',en:'Noodles'},{image:'1f35a',zh:'米饭',en:'Rice'},{image:'1f371',zh:'便当',en:'Bento'},
+  {image:'1f363',zh:'寿司',en:'Sushi'},{image:'1f35b',zh:'咖喱',en:'Curry'},{image:'1f35d',zh:'意面',en:'Pasta'},
+  {image:'1f957',zh:'沙拉',en:'Salad'},{image:'1f372',zh:'火锅',en:'Hotpot'},{image:'1f969',zh:'牛排',en:'Steak'},
+  {image:'1f357',zh:'鸡腿',en:'Chicken'},{image:'1f364',zh:'炸虾',en:'Shrimp'},{image:'1f95f',zh:'饺子',en:'Dumplings'},
+  {image:'1f32e',zh:'玉米卷',en:'Taco'},{image:'1f355',zh:'披萨',en:'Pizza'},{image:'1f354',zh:'汉堡',en:'Burger'},
+  {image:'1f32d',zh:'热狗',en:'Hotdog'},{image:'1f96a',zh:'三明治',en:'Sandwich'},{image:'1f370',zh:'蛋糕',en:'Cake'},
+  {image:'1f9c6',zh:'丸子',en:'Falafel'},{image:'1f366',zh:'冰淇淋',en:'Ice Cream'},
 ]
 
 const DIFF = [
@@ -300,6 +303,7 @@ export default {
     this.stopVoice()
   },
   methods: { resolveImage,
+    foodImage(code) { return resolveImage(`/images/foods/${code}.png`) },
     t(k) { return (I18N[this.lang] || I18N.zh)[k] || k },
     toggleLang() { this.lang = this.lang === 'zh' ? 'en' : 'zh' },
     updateScale() {
@@ -312,6 +316,21 @@ export default {
       const a = new Audio(resolveVoice(`/voice/${folder}/${n}.mp3`))
       this.voiceAudio = a
       a.play().catch(() => {})
+    },
+    speakDish(index) {
+      this.voiceAudio = playQuestionClip('dish-' + index, this.voiceAudio)
+      const audio = this.voiceAudio
+      return new Promise(resolve => {
+        const finish = () => {
+          clearTimeout(limit)
+          audio.removeEventListener('ended', finish)
+          audio.removeEventListener('error', finish)
+          resolve()
+        }
+        const limit = setTimeout(finish, 4500)
+        audio.addEventListener('ended', finish)
+        audio.addEventListener('error', finish)
+      })
     },
     stopVoice() {
       if (this.voiceAudio) {
@@ -388,13 +407,13 @@ export default {
       this.order = chosen.map(f => f[this.lang])
       // ordering animation
       this.ordering = true
-      this.playVoice(1)
       const isPaused = () => this.paused
       await sleep(400, isPaused)
       if (this.page !== 'playing') return
       for (const f of chosen) {
         this.bubble = this.bubble ? `${this.bubble}、${f[this.lang]}` : f[this.lang]
-        await sleep(1100, isPaused)
+        await this.speakDish(FOODS.indexOf(f))
+        await sleep(250, isPaused)
         if (this.page !== 'playing') return
       }
       // keep the full order visible briefly before switching to selection
@@ -403,10 +422,9 @@ export default {
       this.ordering = false
       this.bubble = ''
       this.playVoice(2)
-      const allOpts = shuffle([
-        ...chosen.map(f => ({ e: f.e, name: f[this.lang], key: f[this.lang] })),
-        ...disPool.map(f => ({ e: f.e, name: f[this.lang], key: f[this.lang] })),
-      ])
+      const allOpts = shuffle([...chosen, ...disPool].map(f => ({
+        image: f.image, name: f[this.lang], key: f[this.lang],
+      })))
       this.opts = allOpts
       // start 30s question timer via ticker
       this.qRemainMs = 30000
@@ -646,10 +664,10 @@ body { background: #16213e; font-family: sans-serif; overflow: hidden; }
   font-size: 22px; color: #fff; font-weight: bold;
   background: #e94560cc; padding: 8px 24px; border-radius: 20px;
 }
-.opts-grid { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; max-width: 92%; }
+.opts-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 96%; }
 .opt-btn {
-  min-width: 170px; min-height: 84px;
-  font-size: 26px; font-weight: bold; padding: 14px 24px;
+  box-sizing: border-box; width: 146px; height: 148px; min-width: 0;
+  font-size: 26px; font-weight: bold; padding: 8px;
   background: #1e3a5fee; border: 2px solid #2a5a8f;
   border-radius: 12px; color: #fff; cursor: pointer;
   transition: all .15s;
@@ -794,7 +812,8 @@ body { background: #16213e; font-family: sans-serif; overflow: hidden; }
   .tut-hint { font-size: max(4vmin, 15px); padding: 0 6px; }
   .tut-nav { flex-wrap: wrap; gap: 12px; }
   .tut-nav button { padding: 12px 22px; font-size: max(4vmin, 15px); border-radius: 12px; min-width: 40%; }
-  .demo-opts { flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .demo-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .demo-opts .opt-btn { width: 100%; min-width: 0; padding: 6px; }
 
   /* DURATION */
   .duration { justify-content: center; }
@@ -859,7 +878,7 @@ body { background: #16213e; font-family: sans-serif; overflow: hidden; }
   }
   .opts-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     width: 100%;
     max-width: 100%;
@@ -867,9 +886,9 @@ body { background: #16213e; font-family: sans-serif; overflow: hidden; }
   .opt-btn {
     min-width: 0;
     width: 100%;
-    min-height: 60px;
+    height: clamp(90px, 17vmin, 156px);
     font-size: max(4vmin, 15px);
-    padding: 12px 10px;
+    padding: 6px;
     border-radius: 14px;
   }
   .progress { font-size: max(3.8vmin, 14px); }
@@ -893,4 +912,5 @@ body { background: #16213e; font-family: sans-serif; overflow: hidden; }
     border-radius: 14px;
   }
 }
+.food-picture { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 </style>

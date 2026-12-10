@@ -54,9 +54,9 @@ function pickFar(arr, cur) {
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5)
 
 export const LEVEL_CONFIG = {
-  1: { count: 1,           tier: 'obvious', coef: 1.0, time: 15 },
-  2: { count: 2,           tier: 'obvious', coef: 1.5, time: 15 },
-  3: { count: 3,           tier: 'medium',  coef: 2.0, time: 15 },
+  1: { count: 1,           tier: 'obvious', coef: 1.0, time: 30 },
+  2: { count: 2,           tier: 'obvious', coef: 1.5, time: 30 },
+  3: { count: 3,           tier: 'medium',  coef: 2.0, time: 30 },
   4: { countRange: [3, 4], tier: 'medium',  coef: 2.5, time: 30 },
   5: { countRange: [4, 5], tier: 'subtle',  coef: 3.0, time: 30 },
   6: { count: 5,           tier: 'subtle',  coef: 3.5, time: 30 },
@@ -329,6 +329,34 @@ function starPts(cx, cy, r, spikes) {
 // Scene templates — each combines several object factories at chosen anchors.
 // ---------------------------------------------------------------------------
 const SCENES = [
+  {
+    key: 'orchard',
+    make() {
+      return [
+        { id: 'tree1', obj: makeTree(randI(130, 185), randI(470, 510)) },
+        { id: 'tree2', obj: makeTree(randI(725, 810), randI(460, 505)) },
+        { id: 'house', obj: makeHouse(randI(380, 470), randI(400, 440)) },
+        { id: 'sun', obj: makeSun(randI(700, 800), randI(115, 170)) },
+        { id: 'cloud', obj: makeCloud(randI(190, 310), randI(140, 190)) },
+        { id: 'bird', obj: makeBird(randI(490, 550), randI(200, 245)) },
+        { id: 'flower', obj: makeFlower(randI(560, 635), randI(510, 545)) },
+      ]
+    },
+  },
+  {
+    key: 'festival',
+    make() {
+      return [
+        { id: 'star', obj: makeStar(randI(440, 550), randI(130, 170)) },
+        { id: 'cloud', obj: makeCloud(randI(180, 250), randI(140, 180)) },
+        { id: 'balloon1', obj: makeBalloon(randI(260, 310), randI(290, 330), 0.75) },
+        { id: 'balloon2', obj: makeBalloon(randI(740, 810), randI(260, 315), 0.8) },
+        { id: 'house', obj: makeHouse(randI(500, 570), randI(425, 465)) },
+        { id: 'flower1', obj: makeFlower(randI(155, 210), randI(515, 545)) },
+        { id: 'flower2', obj: makeFlower(randI(760, 820), randI(515, 545)) },
+      ]
+    },
+  },
   {
     key: 'countryside',
     make() {

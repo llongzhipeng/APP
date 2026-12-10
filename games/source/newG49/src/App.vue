@@ -348,6 +348,7 @@
 </template>
 
 <script>
+import { playQuestionClip } from '@/audio/cues.js'
 import KitchenScene from './components/KitchenScene.vue'
 import { createI18n } from './i18n.js'
 import { DIFFICULTY, buildOptions, pickHazard } from './scenarios.js'
@@ -529,14 +530,7 @@ export default {
       this.playPrompt()
     },
     playPrompt() {
-      try {
-        if (this._voice) { this._voice.pause(); this._voice.currentTime = 0 }
-        const folder = this.i18n.lang === 'zh' ? 'chinese' : 'english'
-        this._voice = new Audio(`voice/${folder}/1.mp3`)
-        this._voice.volume = 0.9
-        const p = this._voice.play()
-        if (p && p.catch) p.catch(() => {})
-      } catch (e) { /* ignore */ }
+      this._voice = playQuestionClip(`kitchen-${this.activeQuestion.hazardId}`, this._voice)
     },
     pickOption(i) {
       if (this.submitted) return

@@ -75,6 +75,8 @@ const definitions = [
   ['newG50', 'cytk', '成语填空', '语言能力'],
   ['newG51', 'ghdr', '规划达人', '执行能力'],
   ['newG52', 'ysdx', '眼神读心', '社会能力'],
+  ['newG53', 'hwcq', '换碗猜球', '注意力'],
+  ['newG54', 'hyzl', '海洋之旅', '注意力'],
 ]
 
 export const games = definitions.map(([source, key, title, category, oldKey]) => ({

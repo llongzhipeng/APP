@@ -292,6 +292,7 @@
 </template>
 
 <script>
+import { playQuestionClip } from '@/audio/cues.js'
 import { dict } from './i18n.js'
 import { taskGroups, difficultyConfig, taskImages } from './tasks.js'
 import TutorialStep from './TutorialStep.vue'
@@ -489,18 +490,7 @@ export default {
       this.playPrompt()
     },
     playPrompt() {
-      // Per-question voice prompt: /voice/{chinese|english}/1.mp3
-      try {
-        if (this._audio) { this._audio.pause(); this._audio.currentTime = 0 }
-        const folder = this.lang === 'en' ? 'english' : 'chinese'
-        const a = new Audio(resolveVoice(`/voice/${folder}/1.mp3`))
-        a.volume = 1
-        this._audio = a
-        // Some browsers reject autoplay without user gesture; the first click
-        // (Start Game) already qualifies so subsequent .play() calls work.
-        const p = a.play()
-        if (p && p.catch) p.catch(() => { /* ignore autoplay rejection */ })
-      } catch (e) { /* no-op */ }
+      this._audio = playQuestionClip(`plan-${this.currentTaskKey}`, this._audio)
     },
     onDragStart(e, item, fromSlot) {
       if (this.answered) return

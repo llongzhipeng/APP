@@ -68,6 +68,7 @@
 </template>
 
 <script setup>
+import { playQuestionClip } from '@/audio/cues.js'
 import { ref, computed, onMounted, onUnmounted, watch } from '@vue/composition-api'
 import messages from '../i18n.js'
 import { faceImage } from '../../utils/images'
@@ -107,6 +108,7 @@ const totalCorrect = ref(0)
 const totalWrong = ref(0)
 const reactionTimes = ref([])
 let questionStartTime = 0
+let questionVoice
 
 let gameTimer = null
 let memorizeTimer = null
@@ -165,6 +167,7 @@ function newQuestion() {
     clearInterval(memorizeInterval)
     phase.value = 'answer'
     questionStartTime = Date.now()
+    questionVoice = playQuestionClip('face-question', questionVoice)
   }, MEMORIZE_MS)
 }
 
@@ -189,6 +192,7 @@ function answerYesNo(yes) {
     if (currentOptIdx.value < options.value.length - 1) {
       currentOptIdx.value++
       questionStartTime = Date.now()
+    questionVoice = playQuestionClip('face-question', questionVoice)
     } else {
       newQuestion()
     }
@@ -220,6 +224,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  questionVoice?.pause()
   clearInterval(gameTimer)
   clearTimeout(memorizeTimer)
   clearInterval(memorizeInterval)
@@ -244,10 +249,12 @@ watch(confirmBack, (isOpen) => {
         clearInterval(memorizeInterval)
         phase.value = 'answer'
         questionStartTime = Date.now()
+    questionVoice = playQuestionClip('face-question', questionVoice)
       }, remaining)
     } else {
       phase.value = 'answer'
       questionStartTime = Date.now()
+    questionVoice = playQuestionClip('face-question', questionVoice)
     }
   }
 })
@@ -350,4 +357,9 @@ function endGame() {
 .d-btn.cancel:hover { background: rgba(255,255,255,0.2); }
 .d-btn.confirm { background: linear-gradient(135deg, #2a4a8a, #4a7acc); color: #e8f0ff; border-color: rgba(100,150,255,0.4); }
 .d-btn.confirm:hover { background: linear-gradient(135deg, #3a5a9a, #5a8adc); }
+
+.bg { background: linear-gradient(145deg, #fdf0f7, #eee9ff); }
+.phase-label, .option-counter { color: #3d2b59; }
+.countdown-bar { background: #daccf1; }
+
 </style>

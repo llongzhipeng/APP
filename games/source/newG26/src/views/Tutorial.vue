@@ -1,28 +1,28 @@
 <template>
   <div class="overlay tut-overlay" @click.self="$emit('skip')">
-    <div class="modal card tut-modal">
+    <div class="modal card tut-modal" :data-training-clip="activeStep.clip">
       <div class="tut-head">
         <h2>{{ t('tutorialTitle') }}</h2>
         <div class="steps">
-          <span v-for="i in 4" :key="i"
+          <span v-for="i in stepCount" :key="i"
                 class="step-dot" :class="{active: step === i}"></span>
         </div>
       </div>
 
       <!-- Visual demo area（可收缩，避免挤掉底部按钮） -->
-      <div class="demo">
-        <div class="demo-mn left" :class="{highlight: step >= 1 && step <= 2}">
+      <div v-if="showLeft || showRight" class="demo">
+        <div class="demo-mn left" :class="{ highlight: showLeft }">
           <Metronome side="left" :bpm="60" :running="true" hintText=""
-                     :glow="step === 1 || step === 2" />
-          <div class="mn-tag" :class="{ on: step === 1 || step === 2 }">A · {{ leftHandLabel }}</div>
+                     :glow="showLeft" />
+          <div class="mn-tag" :class="{ on: showLeft }">{{ leftHandLabel }}</div>
         </div>
 
         <div class="demo-hands">
-          <div class="hand-key" :class="{ press: step === 2, dim: step > 2 }">
-            <div class="key-cap">A</div>
-            <div class="key-label">{{ leftHandLabel }}</div>
+          <div class="hand-tap" :class="{ press: showLeft, dim: showRight }">
+            <div class="tap-mark" aria-hidden="true"></div>
+            <div class="tap-label">{{ leftHandLabel }}</div>
           </div>
-          <div class="beat-arrow" :class="{'to-right': step >= 3}">
+          <div class="beat-arrow" :class="{ 'to-right': showRight }">
             <svg viewBox="0 0 100 40" width="100%" height="100%">
               <path d="M10 20 Q50 -10 90 20" fill="none"
                     stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>
@@ -30,25 +30,24 @@
                     stroke="var(--accent)" stroke-width="2"/>
             </svg>
           </div>
-          <div class="hand-key" :class="{ press: step === 4, dim: step < 3 }">
-            <div class="key-cap">L</div>
-            <div class="key-label">{{ rightHandLabel }}</div>
+          <div class="hand-tap" :class="{ press: showRight, dim: showLeft }">
+            <div class="tap-mark" aria-hidden="true"></div>
+            <div class="tap-label">{{ rightHandLabel }}</div>
           </div>
         </div>
 
-        <div class="demo-mn right" :class="{highlight: step >= 3}">
+        <div class="demo-mn right" :class="{ highlight: showRight }">
           <Metronome side="right" :bpm="60" :running="true" hintText=""
-                     :glow="step === 3 || step === 4" />
-          <div class="mn-tag" :class="{ on: step === 3 || step === 4 }">L · {{ rightHandLabel }}</div>
+                     :glow="showRight" />
+          <div class="mn-tag" :class="{ on: showRight }">{{ rightHandLabel }}</div>
         </div>
       </div>
 
       <!-- Text -->
       <div class="tut-text">
-        <div class="tut-num">{{ step }} / 4</div>
-        <div class="tut-title">{{ t(`tutorialStep${step}`) }}</div>
-        <div class="tut-desc">{{ t(`tutorialStep${step}Desc`) }}</div>
-        <div class="tut-tap">{{ t('tutorialTap') }}</div>
+        <div class="tut-num">{{ step }} / {{ stepCount }}</div>
+        <div class="tut-title">{{ t(`tutorial${activeStep.topic}`) }}</div>
+        <div class="tut-desc">{{ t(`tutorial${activeStep.topic}Desc`) }}</div>
       </div>
 
       <!-- Actions：始终可见 -->
@@ -57,10 +56,11 @@
           {{ t('skipTutorial') }}
         </button>
         <div class="row gap-1">
+          <button class="btn btn-ghost" type="button" @click="replayInstructions">{{ t('replayNarration') }}</button>
           <button class="btn" :disabled="step === 1" @click="prev">
             ◀ {{ t('prev') }}
           </button>
-          <button v-if="step < 4" class="btn btn-primary" @click="next">
+          <button v-if="step < stepCount" class="btn btn-primary" @click="next">
             {{ t('next') }} ▶
           </button>
           <button v-else class="btn btn-primary" @click="$emit('done')">
@@ -75,21 +75,34 @@
 <script>
 import Metronome from '../components/Metronome.vue'
 import { i18nMixin } from '../i18n.js'
+import { replayInstructions } from '@/audio/cues.js'
+
+const STEPS = [
+  { topic: 'Left', clip: 'newG26-step-2' },
+  { topic: 'Right', clip: 'newG26-step-4' },
+  { topic: 'Scoring', clip: 'newG26-step-5' },
+]
+
 export default {
   mixins: [i18nMixin],
   components: { Metronome },
-  data() { return { step: 1 } }, // 当前步骤 1..4
+  data() { return { step: 1 } },
   computed: {
+    stepCount() { return STEPS.length },
+    activeStep() { return STEPS[this.step - 1] },
+    showLeft() { return this.activeStep.topic === 'Left' },
+    showRight() { return this.activeStep.topic === 'Right' },
     leftHandLabel() { return this.lang === 'zh' ? '左手' : 'Left' }, // 左手文案
     rightHandLabel() { return this.lang === 'zh' ? '右手' : 'Right' }, // 右手文案
   },
   methods: {
+    replayInstructions,
     /**
      * <summary>
      * 进入下一步教程
      * </summary>
      */
-    next() { if (this.step < 4) this.step++ },
+    next() { if (this.step < this.stepCount) this.step++ },
     /**
      * <summary>
      * 返回上一步教程
@@ -156,7 +169,7 @@ export default {
   overflow: hidden;
 }
 .demo-mn >>> .metronome { min-height: 0; max-height: calc(100% - 2.5rem); }
-.demo-mn >>> .mn-chip { display: none; } /* 教程用下方 mn-tag，避免与中间按键叠字 */
+.demo-mn >>> .mn-chip { display: none; } 
 .demo-mn.left  { color: var(--left); }
 .demo-mn.right { color: var(--right); }
 .demo-mn.highlight { transform: scale(1.03); }
@@ -179,22 +192,22 @@ export default {
   justify-content: center;
   min-width: 0;
 }
-.hand-key {
+.hand-tap {
   display: flex; align-items: center; gap: 0.5rem;
   transition: all .2s ease;
   z-index: 1;
 }
-.hand-key.dim { opacity: .35; }
-.hand-key.press .key-cap {
+.hand-tap.dim { opacity: .35; }
+.hand-tap.press .tap-mark {
   transform: translateY(3px);
   box-shadow: 0 0 0 3px var(--accent), 0 0 24px var(--accent);
   background: linear-gradient(180deg, var(--accent), var(--accent-2));
   color: #2a1a05;
 }
-.key-cap {
+.tap-mark {
   width: clamp(40px, 5.5vmin, 64px); height: clamp(40px, 5.5vmin, 64px);
-  border-radius: 12px;
-  background: linear-gradient(180deg, #2a3564, #1a2148);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent) 0 16%, #2a3564 18% 45%, #1a2148 47%);
   border: 1px solid rgba(255,255,255,.25);
   box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.15);
   display: flex; align-items: center; justify-content: center;
@@ -202,7 +215,7 @@ export default {
   transition: all .15s ease;
   flex-shrink: 0;
 }
-.key-label {
+.tap-label {
   color: var(--ink-mid);
   font-size: clamp(0.85rem, 1.6vmin, 1.15rem);
   white-space: nowrap;
@@ -228,7 +241,6 @@ export default {
 }
 .tut-title { font-size: clamp(1.1rem, 2.2vmin, 1.65rem); font-weight: 700; margin: .15em 0; }
 .tut-desc { color: var(--ink-mid); font-size: clamp(0.85rem, 1.6vmin, 1.15rem); }
-.tut-tap { color: var(--ink-dim); font-size: clamp(0.75rem, 1.4vmin, 1rem); margin-top: .35em; }
 
 .tut-actions {
   display: flex;
@@ -238,6 +250,7 @@ export default {
   flex-shrink: 0;
   flex-wrap: wrap;
 }
+.tut-actions .row { flex-wrap: wrap; }
 .tut-actions .btn {
   padding: 0.65em 1.2em;
   font-size: clamp(0.9rem, 1.7vmin, 1.2rem);
@@ -246,7 +259,7 @@ export default {
 /* 矮屏 / 平板横屏：进一步压缩演示区 */
 @media (max-height: 700px), (max-width: 1024px) and (orientation: landscape) {
   .demo { max-height: min(30vh, 200px); min-height: 100px; }
-  .key-cap { width: 40px; height: 40px; font-size: 1.2rem; }
+  .tap-mark { width: 40px; height: 40px; font-size: 1.2rem; }
   .tut-text { padding: 0.4rem 0; margin-bottom: 0.5rem; }
   .tut-actions .btn { padding: 0.55em 1em; }
 }
