@@ -133,7 +133,7 @@ h1, h2, p, dl, dd { margin: 0; }
 .page-heading h1 { font-size: clamp(1.75rem, 4vw, 2.8rem); letter-spacing: -.045em; }
 .page-heading p { color: var(--muted); margin-top: 7px; }
 .flow-actions { justify-content: center; margin-top: 24px; }
-.practice-outcome { margin-top: 12px; text-align: center; font-weight: 750; }
+.practice-outcome { text-align: center; font-weight: 750; }
 .duration-panel, .result-panel {
   max-width: 770px; padding: clamp(22px, 5vw, 46px); border: 1px solid var(--line); border-radius: 24px; background: var(--paper);
 }
@@ -146,20 +146,160 @@ h1, h2, p, dl, dd { margin: 0; }
 .duration-option strong { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1; }
 .duration-option span { font-size: .875rem; }
 
-.hud {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;
-  padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper);
+.scene-game .main-shell, .scene-tutorial .main-shell {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  min-height: 0;
+  padding: 8px clamp(10px, 2vw, 26px) 12px;
 }
-.hud-stats { display: flex; gap: clamp(10px, 5vw, 58px); }
-.hud-stats div { display: grid; gap: 2px; min-width: 48px; }
-.hud-stats span { line-height: 1.25; font-size: .875rem; color: var(--muted); }
-.hud-stats strong { font-size: clamp(1.17rem, 3vw, 1.5rem); font-variant-numeric: tabular-nums; }
-.round-heading { margin-bottom: 15px; text-align: center; }
-.round-heading h2 { font-size: clamp(1.25rem, 3.5vw, 1.85rem); margin-top: 4px; }
+.scene-game .game-panel, .tutorial-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+.tutorial-panel > .game-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+
+.tutorial-bar, .game-header {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.tutorial-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 5px 10px;
+}
+.tutorial-instructions {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tutorial-instructions h1 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+.tutorial-instructions p {
+  color: var(--muted);
+  font-size: .94rem;
+  line-height: 1.4;
+}
+.tutorial-nav {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 5px 10px;
+}
+.practice-hud { grid-template-columns: minmax(0, 1fr) auto; }
+.hud-stats { display: flex; gap: 7px; }
+.hud-stats div {
+  display: grid;
+  align-content: center;
+  min-width: 53px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.hud-stats span {
+  font-size: .75rem;
+  line-height: 1.15;
+  color: var(--muted);
+}
+.hud-stats strong {
+  font-size: 1.05rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.hud .button, .tutorial-bar .button { min-height: 44px; padding-block: 4px; }
+.round-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 9px;
+  min-width: 0;
+  text-align: center;
+}
+.round-label {
+  color: var(--muted);
+  font-size: .82rem;
+  white-space: nowrap;
+}
+.round-heading h2 {
+  min-width: 0;
+  font-size: clamp(.98rem, 1.5vw, 1.18rem);
+  line-height: 1.3;
+}
+.practice-hud .round-heading { justify-content: flex-start; text-align: left; }
+.game-header .session-progress {
+  display: block;
+  width: calc(100% - 20px);
+  height: 4px;
+  margin: 0 10px 5px;
+}
+
+.scene-game .game-panel > .kitchen, .scene-game .game-panel > .ocean-board,
+.tutorial-panel > .kitchen, .tutorial-panel > .ocean-board,
+.tutorial-panel .game-panel > .kitchen, .tutorial-panel .game-panel > .ocean-board {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: clamp(230px, 52vh, 435px);
+}
+.tutorial-panel .flow-actions {
+  margin-top: 0;
+  gap: 6px 10px;
+  flex: 0 0 auto;
+}
+.tutorial-panel .flow-actions .button {
+  min-height: 44px;
+  padding-block: 7px;
+}
+
+@media (max-width: 620px) {
+  .tutorial-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .tutorial-bar .tutorial-instructions { display: contents; }
+  .tutorial-bar h1 { grid-column: 1; grid-row: 1; }
+  .tutorial-bar .tutorial-nav { grid-column: 2; grid-row: 1; }
+  .tutorial-bar p { grid-column: 1 / -1; }
+  .hud:not(.practice-hud) { grid-template-columns: minmax(0, 1fr) auto; }
+  .hud:not(.practice-hud) .round-heading {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0 3px 2px;
+  }
+  .round-heading { flex-wrap: wrap; }
+}
+@media (max-height: 690px) {
+  .scene-game .creature-grid, .tutorial-panel .creature-grid {
+    padding-block: 10px;
+    row-gap: 7px;
+  }
+  .scene-game .ocean-creature, .tutorial-panel .ocean-creature {
+    max-width: clamp(46px, 12svh, 88px);
+  }
+}
 .good-text { color: #35663f; }
 .bad-text, .time-low, .save-error { color: #9f3426; }
-.answer-area { min-height: 77px; padding-top: 15px; text-align: center; }
-.tutorial-panel .answer-area { min-height: 45px; }
+.answer-area { min-height: 42px; padding: 0 4px; text-align: center; }
+.has-submit .answer-area { min-height: 90px; }
 .answer-info { display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: .94rem; }
 .answer-info strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .timer-bar { height: 7px; width: 100%; appearance: none; border: 0; border-radius: 999px; background: #e1e4d7; overflow: hidden; }
@@ -206,15 +346,15 @@ h1, h2, p, dl, dd { margin: 0; }
   .kitchen { border-radius: 17px; }
   .board-track { top: 66%; }
   .numbers { padding-top: clamp(42px, 9vw, 55px); }
-  .scene-game .main-shell { align-items: start; }
 }
 @media (max-width: 400px) {
   .brand { gap: 7px; font-size: .875rem; }
   .brand-mark { width: 29px; height: 29px; border-radius: 8px; }
   .nav { gap: 2px; }
   .nav .button { padding-inline: 7px; }
-  .hud { gap: 6px; padding-inline: 8px; }
-  .hud-stats { gap: 8px; }
+  .hud, .tutorial-bar { gap: 5px 8px; padding-inline: 8px; }
+  .hud-stats { gap: 4px; }
+  .hud-stats div { min-width: 46px; padding-inline: 4px; }
   .hud .button { padding-inline: 8px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .numbers button { width: min(100%, 43px); }

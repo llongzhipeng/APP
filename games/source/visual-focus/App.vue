@@ -1,18 +1,25 @@
 <template>
   <div id="app" class="site-shell" :class="['scene-' + scene, { 'mode-ocean': mode === 'ocean' }]">
-    <header class="topbar">
+    <header v-if="scene !== 'tutorial' && scene !== 'game'" class="topbar">
       <div class="topbar-inner">
         <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span>{{ t('brand') }}</div>
-        <nav v-if="scene !== 'game'" class="nav">
+        <nav class="nav">
           <button v-if="scene === 'home' || scene === 'result'" class="button quiet small" type="button" @click="overlay = 'history'">{{ t('history') }}</button>
           <button class="button secondary language small" type="button" @click="toggleLang">{{ t('language') }}</button>
-          <button v-if="scene === 'tutorial' || scene === 'duration'" class="button secondary small" type="button" @click="goHome">{{ t(embedded ? 'returnTraining' : 'home') }}</button>
+          <button v-if="scene === 'duration'" class="button secondary small" type="button" @click="goHome">{{ t(embedded ? 'returnTraining' : 'home') }}</button>
         </nav>
       </div>
     </header>
     <main class="main-shell">
       <Home v-if="scene === 'home'" :lang="lang" :mode="mode" @start="showTutorial" @rules="overlay = 'rules'" />
-      <Tutorial v-else-if="scene === 'tutorial'" ref="tutorial" :lang="lang" :mode="mode" :clip="clip" :embedded="embedded" @done="onTutorialDone" />
+      <Tutorial v-else-if="scene === 'tutorial'" ref="tutorial" :lang="lang" :mode="mode" :clip="clip" :embedded="embedded" @done="onTutorialDone">
+        <template #navigation>
+          <nav class="nav tutorial-nav">
+            <button class="button secondary language small" type="button" @click="toggleLang">{{ t('language') }}</button>
+            <button class="button secondary small" type="button" @click="goHome">{{ t(embedded ? 'returnTraining' : 'home') }}</button>
+          </nav>
+        </template>
+      </Tutorial>
       <DurationSelect v-else-if="scene === 'duration'" :lang="lang" :initial-level="initialLevel" @back="showTutorial" @start="startGame" />
       <Game v-else-if="scene === 'game'" :lang="lang" :mode="mode" :duration-min="durationMin" :initial-level="initialLevel" @end="endGame" />
       <Result v-else :lang="lang" :result="lastResult" :saved="saved" :embedded="embedded" @home="goHome" @replay="scene = 'duration'" />

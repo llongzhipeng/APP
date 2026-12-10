@@ -1,10 +1,15 @@
 <template>
   <section class="flow-panel tutorial-panel" :data-training-clip="clip">
-    <div class="page-heading">
-      <h1>{{ t('tutorial') }}</h1>
-      <p v-if="!running && !outcome">{{ t(ocean ? 'oceanTutorial' : 'tutorialIntro') }}</p>
-    </div>
-    <Game v-if="running" :lang="lang" :mode="mode" practice @end="endPractice" />
+    <header v-if="!running" class="tutorial-bar">
+      <div class="tutorial-instructions">
+        <h1>{{ t('tutorial') }}</h1>
+        <p v-if="!outcome">{{ t(ocean ? 'oceanTutorial' : 'tutorialIntro') }}</p>
+      </div>
+      <slot name="navigation" />
+    </header>
+    <Game v-if="running" :lang="lang" :mode="mode" practice @end="endPractice">
+      <template #navigation><slot name="navigation" /></template>
+    </Game>
     <OceanBoard v-else-if="ocean" :lang="lang" :creatures="creatures" :sequence="sequence" />
     <Board v-else :lang="lang" :positions="[0, 1]" :targets="[0]" visible />
     <p v-if="outcome" class="practice-outcome" :class="outcome === 'correct' ? 'good-text' : 'bad-text'">{{ t(outcome) }}</p>

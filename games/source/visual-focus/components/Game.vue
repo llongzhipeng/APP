@@ -1,17 +1,22 @@
 <template>
-  <section class="game-panel">
-    <div v-if="!practice" class="hud">
-      <div class="hud-stats">
-        <div><span>{{ t('level') }}</span><strong>L{{ level }}</strong></div>
-        <div><span>{{ t('score') }}</span><strong>{{ score }}</strong></div>
-        <div><span>{{ t('remaining') }}</span><strong :class="{ 'time-low': sessionLeft <= 10000 }">{{ time(sessionLeft) }}</strong></div>
+  <section class="game-panel" :class="{ 'has-submit': !ocean && config.balls === 2 }">
+    <header class="game-header">
+      <div class="hud" :class="{ 'practice-hud': practice }">
+        <div v-if="!practice" class="hud-stats">
+          <div><span>{{ t('level') }}</span><strong>L{{ level }}</strong></div>
+          <div><span>{{ t('score') }}</span><strong>{{ score }}</strong></div>
+          <div><span>{{ t('remaining') }}</span><strong :class="{ 'time-low': sessionLeft <= 10000 }">{{ time(sessionLeft) }}</strong></div>
+        </div>
+        <div class="round-heading">
+          <span v-if="!practice" class="round-label">{{ t('round', { n: round }) }}</span>
+          <h2 aria-live="polite" :class="{ 'good-text': outcome === 'correct', 'bad-text': outcome === 'wrong' || outcome === 'timeout' }">{{ prompt }}</h2>
+        </div>
+        <slot v-if="practice" name="navigation" />
+        <button v-else class="button secondary small" type="button" @click="pause" ref="pauseButton"><span aria-hidden="true">Ⅱ</span>{{ t('pause') }}</button>
       </div>
-      <button class="button secondary small" type="button" @click="pause" ref="pauseButton"><span aria-hidden="true">Ⅱ</span>{{ t('pause') }}</button>
-    </div>
-    <div class="round-heading" aria-live="polite">
-      <p v-if="!practice" class="eyebrow">{{ t('round', { n: round }) }}</p>
-      <h2 :class="{ 'good-text': outcome === 'correct', 'bad-text': outcome === 'wrong' || outcome === 'timeout' }">{{ prompt }}</h2>
-    </div>
+      <progress v-if="!practice" class="timer-bar session-progress" :aria-label="t('trainingProgress')"
+        :value="sessionDuration - sessionLeft" :max="sessionDuration"></progress>
+    </header>
     <OceanBoard v-if="ocean" :lang="lang" :creatures="creatures" :sequence="sequence"
       :found="found" :wrong-id="wrongId" :active="phase === 'answer'" :feedback="phase === 'feedback'"
       :paused="paused" @pick="chooseCreature" />
@@ -74,6 +79,7 @@ export default {
   },
   computed: {
     ocean() { return this.mode === OCEAN_TYPE },
+    sessionDuration() { return this.durationMin * WINDOW_MS },
     answerMs() { return this.ocean ? OCEAN_ANSWER_MS : ANSWER_MS },
     answerHint() {
       if (this.ocean) return this.t('oceanChoose', { n: this.found, total: this.sequence.length })
@@ -101,7 +107,7 @@ export default {
     this.startedAt = performance.now()
     this.recordedAt = Date.now()
     this.pausedTotal = 0
-    this.sessionMs = this.durationMin * WINDOW_MS
+    this.sessionMs = this.sessionDuration
     this.sessionLeft = this.sessionMs
     this.windowEnd = WINDOW_MS
     this.windowStats = { success: 0, fail: 0 }
