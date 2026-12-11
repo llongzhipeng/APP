@@ -1,6 +1,6 @@
 export const todayCopy = {
   zh: {
-    system: '儿童认知康复训练系统',
+    system: '认知康复训练系统',
     outpatient: '门诊号',
     logout: '退出',
     serverSettings: '服务器设置',
@@ -30,7 +30,7 @@ export const todayCopy = {
     openFailed: '暂时无法打开训练，请重试',
   },
   en: {
-    system: 'Pediatric Cognitive Rehabilitation System',
+    system: 'Cognitive Rehabilitation Training System',
     outpatient: 'Outpatient No.',
     logout: 'Sign out',
     serverSettings: 'Server Settings',

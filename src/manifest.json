@@ -1,9 +1,9 @@
 {
-  "name": "儿童认知康复训练系统",
+  "name": "认知康复训练系统",
   "description": "平板每日训练客户端",
   "appid": "",
-  "versionName": "1.0.37",
-  "versionCode": 137,
+  "versionName": "1.0.0",
+  "versionCode": 1,
   "vueVersion": "3",
   "transformPx": false,
   "app-plus": {
@@ -32,6 +32,6 @@
     "router": {
       "mode": "hash"
     },
-    "title": "儿童认知康复训练系统"
+    "title": "认知康复训练系统"
   }
 }

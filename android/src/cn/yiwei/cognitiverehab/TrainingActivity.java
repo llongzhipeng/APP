@@ -1,4 +1,4 @@
-package cn.yiwei.tablettraining;
+package cn.yiwei.cognitiverehab;
 
 import android.app.Activity;
 import android.graphics.Color;

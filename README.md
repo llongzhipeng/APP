@@ -1,4 +1,4 @@
-# 儿童认知康复训练系统
+# 认知康复训练系统
 
 面向 Android 平板的 uni-app + Vue 3 客户端，包含训练码/PIN 登录、每日任务、完成进度、按能力筛选的游戏目录和训练结果回传。演示账号可从「全部训练」进入自由练习，不计入今日任务。目录使用提供的封面和游戏预览图。
 
@@ -14,7 +14,7 @@
 
 ## Android 平板安装
 
-交付的 `yiwei-training-tablet.apk` 是预览签名包，适用于 Android 8.0 及以上。支持横屏和竖屏。安装后使用医生提供的训练码与 PIN 登录开发服。登录、读取今日计划和保存记录需要网络。
+交付的 `认知康复训练系统-v1.0.0.apk` 是预览签名包，适用于 Android 8.0 及以上。支持横屏和竖屏。安装后使用医生提供的训练码与 PIN 登录开发服。登录、读取今日计划和保存记录需要网络。
 
 ## 运行和打包
 
@@ -32,7 +32,7 @@ npm run dev:h5
 | `npm run build:h5` | `dist/build/h5`，使用静态 HTTP 服务部署或预览 |
 | `npm run build:app` | `dist/build/app`，包含离线游戏 HTML、脚本和图片资源 |
 
-生成 Android APK 需要 JDK 17 或以上、Android SDK Platform 35、Build-Tools 35.0.1，以及 Bash 和 Zip。设置 `ANDROID_SDK_ROOT` 后，在项目根目录运行 `bash android/build-apk.sh`。输出为 `dist/android/yiwei-training-tablet.apk`。脚本将 uni-app 的 H5 产物作为离线资源放进 Android WebView，不需要 DCloud 云打包。配置真实后台时，H5 API 的跨域来源为 `https://appassets.androidplatform.net`。
+生成 Android APK 需要 JDK 17 或以上、Android SDK Platform 35、Build-Tools 35.0.1，以及 Bash 和 Zip。设置 `ANDROID_SDK_ROOT` 后，在项目根目录运行 `bash android/build-apk.sh`。输出为 `dist/android/认知康复训练系统-v1.0.0.apk`。脚本将 uni-app 的 H5 产物作为离线资源放进 Android WebView，不需要 DCloud 云打包。配置真实后台时，H5 API 的跨域来源为 `https://appassets.androidplatform.net`。
 
 默认脚本使用本地生成的预览密钥。正式打包可指定 `ANDROID_KEYSTORE`、`ANDROID_KEY_ALIAS`，并通过交互或 `ANDROID_KEYSTORE_PASSWORD` 提供签名口令。如使用另一签名来替换已安装的预览包，需要先卸载预览包。若选择 `build:app` 生成的 App-Plus 资源，则按 HBuilderX 流程配置 DCloud AppID 和签名。
 

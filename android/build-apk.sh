@@ -24,7 +24,7 @@ cp -R dist/build/h5/{index.html,assets,static} "$build_dir/assets/web/"
 "$tools_dir/aapt2" compile --dir "$android_dir/res" -o "$build_dir/resources.zip"
 "$tools_dir/aapt2" link -I "$android_jar" --manifest "$android_dir/AndroidManifest.xml" \
     -A "$build_dir/assets" -o "$build_dir/unsigned.apk" "$build_dir/resources.zip"
-activity_source="$android_dir/src/cn/yiwei/tablettraining/TrainingActivity.java"
+activity_source="$android_dir/src/cn/yiwei/cognitiverehab/TrainingActivity.java"
 if command -v javac >/dev/null; then
     javac --release 8 -cp "$android_jar" -d "$build_dir/classes" "$activity_source"
 elif [[ -n "${ANDROID_ECJ_JAR:-}" ]]; then
@@ -35,7 +35,7 @@ else
     exit 1
 fi
 "$tools_dir/d8" --release --min-api 26 --lib "$android_jar" --output "$build_dir/dex" \
-    "$build_dir/classes"/cn/yiwei/tablettraining/*.class
+    "$build_dir/classes"/cn/yiwei/cognitiverehab/*.class
 (cd "$build_dir/dex" && zip -q "$build_dir/unsigned.apk" classes.dex)
 "$tools_dir/zipalign" -f 4 "$build_dir/unsigned.apk" "$build_dir/aligned.apk"
 
@@ -52,7 +52,7 @@ else
     fi
     sign_args=(--ks "$preview_keystore" --ks-key-alias tablet-preview --ks-pass pass:android)
 fi
-apk="$build_dir/yiwei-training-tablet.apk"
+apk="$build_dir/认知康复训练系统-v1.0.0.apk"
 "$tools_dir/apksigner" sign "${sign_args[@]}" --out "$apk" "$build_dir/aligned.apk"
 "$tools_dir/apksigner" verify --verbose "$apk"
 echo "$apk"
