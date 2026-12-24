@@ -5,7 +5,7 @@ import Brand from '../../components/Brand.vue'
 import { getTrainingLanguage } from '../../services/language'
 import { normalizeHistory, normalizeReport } from '../../services/reports'
 import { englishGameTitles } from '../../services/today-copy'
-import { getDailyReport, getReportHistory, getSession, isDemoSession, logout } from '../../services/training'
+import { dayKey, getDailyReport, getReportHistory, getSession, isDemoSession, logout } from '../../services/training'
 
 const english = getTrainingLanguage() === 'en'
 const labels = english ? {
@@ -15,9 +15,10 @@ const labels = english ? {
   columns: ['Training Activity', 'Duration', 'Successes', 'Failures', 'Success Rate', 'Level', 'Score'],
   axes: ['Visuospatial', 'Memory', 'Executive', 'Attention', 'Reasoning', 'Numeracy', 'Language', 'Social'],
   backHome: 'Back to Today’s Training', backHistory: 'Back to Reports',
-  open: 'View Report', refresh: 'Refresh', download: 'Download Report',
+  open: 'View Report', today: 'View Today’s Report', refresh: 'Refresh', download: 'Download Report',
   loading: 'Loading reports…', empty: 'No training reports yet', emptyReport: 'No training results for this date',
   failed: 'Could not load the report. Refresh to try again.',
+  historyFailed: 'Report history is unavailable. You can still open today’s report.',
   denied: 'This session does not have permission to view reports.',
   unavailable: 'Print or PDF export is unavailable in this environment.',
   results: 'Training Results', minutes: 'min', male: 'Male', female: 'Female', demo: 'Demo User',
@@ -31,9 +32,10 @@ const labels = english ? {
   columns: ['训练项目', '训练时长', '成功次数', '失败次数', '成功率', '难度等级', '分数'],
   axes: ['视空间', '记忆能力', '执行能力', '注意能力', '抽象能力', '计算能力', '语言能力', '社会能力'],
   backHome: '返回今日训练', backHistory: '返回报告列表',
-  open: '查看报告', refresh: '刷新', download: '下载报告',
+  open: '查看报告', today: '查看今日报告', refresh: '刷新', download: '下载报告',
   loading: '正在加载报告…', empty: '暂无训练报告', emptyReport: '该日期暂无训练结果',
-  failed: '报告加载失败，请刷新后重试。', denied: '当前登录会话无权查看报告。',
+  failed: '报告详情加载失败，请刷新后重试。',
+  historyFailed: '历史报告暂时无法加载，可打开今日报告。', denied: '当前登录会话无权查看报告。',
   unavailable: '当前环境不支持打印或导出 PDF。',
   results: '训练结果', minutes: '分钟', male: '男', female: '女', demo: '演示用户',
   chart: '各维度训练成功率',
@@ -46,12 +48,14 @@ const selected = ref('')
 const report = ref(null)
 const busy = ref(false)
 const error = ref('')
+const historyError = ref('')
 const printable = computed(() => Boolean(selected.value && report.value && !busy.value && !error.value))
 const showChart = computed(() => report.value?.axes.some(axis => axis.rate != null))
 const chartWidth = Math.min(460, Math.max(260, uni.getWindowInfo().windowWidth - 56))
 const chartHeight = 280
 let session
 let requestId = 0
+let historyChecked = false
 
 const info = computed(() => {
   const patient = report.value?.patient
@@ -100,6 +104,10 @@ function open(date) {
   refresh()
 }
 
+function openToday() {
+  open(dayKey())
+}
+
 function goBack() {
   if (selected.value) {
     requestId++
@@ -107,6 +115,7 @@ function goBack() {
     report.value = null
     error.value = ''
     busy.value = false
+    if (!historyChecked) refresh()
     return
   }
   uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/today/index' }) })
@@ -117,16 +126,24 @@ async function refresh() {
   const id = ++requestId
   const date = selected.value
   busy.value = true
-  error.value = ''
+  if (!date) historyChecked = false
+  const requestError = date ? error : historyError
+  requestError.value = ''
   try {
     const response = await (date ? getDailyReport(session, date) : getReportHistory(session))
     if (id !== requestId) return
     if (date) report.value = normalizeReport(response, session.patient, date)
     else history.value = normalizeHistory(response)
   } catch (cause) {
-    if (id === requestId) error.value = cause.message === 'REPORT_ACCESS_DENIED' ? labels.denied : labels.failed
+    if (id === requestId) {
+      if (!date) requestError.value = labels.historyFailed
+      else requestError.value = cause.message === 'REPORT_ACCESS_DENIED' ? labels.denied : labels.failed
+    }
   } finally {
-    if (id === requestId) busy.value = false
+    if (id === requestId) {
+      busy.value = false
+      if (!date) historyChecked = true
+    }
   }
   await nextTick()
   if (id === requestId && printable.value && showChart.value) drawRadar()
@@ -205,11 +222,14 @@ function download() {
     <view class="report-toolbar">
       <button class="secondary" @click="goBack">{{ selected ? labels.backHistory : labels.backHome }}</button>
       <button v-if="!selected || !printable" class="secondary" :disabled="busy" @click="refresh">{{ labels.refresh }}</button>
+      <button v-if="!selected" class="primary" @click="openToday">{{ labels.today }}</button>
     </view>
 
     <view v-if="!selected" class="sheet history">
       <view class="history-title" role="heading" aria-level="1">{{ labels.history }}</view>
-      <view v-if="error || busy || !history.length" class="state" role="status">{{ error || (busy ? labels.loading : labels.empty) }}</view>
+      <view v-if="busy || historyError || !history.length" class="state" role="status">
+        {{ busy ? labels.loading : historyError || labels.empty }}
+      </view>
       <view v-else role="table" :aria-label="labels.history">
         <view class="history-row table-head" role="row">
           <text v-for="label in labels.list" :key="label" role="columnheader">{{ label }}</text>
