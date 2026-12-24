@@ -18,7 +18,7 @@ const game = computed(() => findGame(props.gameKey))
 <template>
   <button class="training-card" :class="{ completed, 'task-row': taskRow }" :disabled="disabled" @click="$emit('select')">
     <view class="cover">
-      <image v-if="game" class="art" :src="'/static/covers/' + game.key + '.jpg'" mode="aspectFill" lazy-load />
+      <image v-if="game" class="art" :src="'/static/covers/' + game.key + '.jpg'" mode="aspectFit" lazy-load />
       <image v-else class="fallback icon" src="/static/icons/brain.png" mode="aspectFit" />
     </view>
     <view class="caption">
@@ -50,7 +50,7 @@ const game = computed(() => findGame(props.gameKey))
 .art { display: block; width: 100%; height: 100%; }
 .fallback { width: 35px; height: 35px; }
 .task-row { min-height: 60px; padding: 8px 12px; flex-direction: row; align-items: center; gap: 12px; border-radius: 9px; background: #f1f5fc; }
-.task-row .cover { width: 38px; height: 38px; flex: 0 0 38px; aspect-ratio: auto; border-radius: 50%; }
+.task-row .cover { width: clamp(66px, 12vw, 104px); flex: 0 0 auto; }
 .task-row .fallback { width: 23px; height: 23px; }
 .task-row .caption { flex: 1; min-width: 0; padding: 0; }
 .stamp { flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; background: #e6e9ef; color: #45546d; font-size: 12px; line-height: 1.2; white-space: nowrap; }

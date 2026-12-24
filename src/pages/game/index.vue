@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { onBackPress, onLoad, onUnload } from '@dcloudio/uni-app'
 import { catalogCategory, findGame, games, gameURL } from '../../services/games'
+import { getTrainingLanguage } from '../../services/language'
 import { completeTask, getSession, getTodayPlan, isDemoSession, logout } from '../../services/training'
 
 const task = ref(null)
@@ -9,6 +10,9 @@ const url = ref('')
 const error = ref('')
 const status = ref('')
 const practiceMode = ref(false)
+const failed = ref(false)
+const english = getTrainingLanguage() === 'en'
+const retryLabel = english ? 'Retry Save' : '重新提交'
 const channel = Date.now().toString(36) + Math.random().toString(36).slice(2)
 let session
 let planId
@@ -20,6 +24,8 @@ let attemptedSave = false
 let leaving = false
 let promptOpen = false
 let skipping = false
+let autoAdvance = false
+let advanceTimer
 
 onLoad(async ({ plan, task: taskId, practice }) => {
   // #ifdef H5
@@ -43,6 +49,7 @@ onLoad(async ({ plan, task: taskId, practice }) => {
       return
     }
     const dailyPlan = await getTodayPlan(session)
+    if (leaving) return
     const selected = dailyPlan.tasks.find(item => matchId(item.id, taskId))
     if (!matchId(dailyPlan.id, plan) || !selected?.playable || selected.completed) {
       throw new Error('任务已变更或已完成，请返回查看今日方案')
@@ -59,6 +66,8 @@ onLoad(async ({ plan, task: taskId, practice }) => {
 })
 
 onUnload(() => {
+  leaving = true
+  cancelAdvance()
   // #ifdef H5
   window.removeEventListener('message', onFrameMessage)
   window.removeEventListener('training-native-back', requestBack)
@@ -99,17 +108,31 @@ function onGameMessage(data) {
     const { score, durationSeconds } = data.result
     if (Number.isFinite(score) && Number.isFinite(durationSeconds) && durationSeconds >= 0) {
       result = data.result
-      saveResult()
+      autoAdvance = data.type === 'finished'
+      if (autoAdvance) saveFinishedTask()
+      else saveResult()
     }
   }
   if (data.type === 'exit') requestBack()
   else if (data.type === 'skip') skipTask()
 }
 
+function cancelAdvance() {
+  autoAdvance = false
+  clearTimeout(advanceTimer)
+}
+
+async function saveFinishedTask() {
+  if (await saveResult() && autoAdvance && !leaving && !skipping) {
+    advanceTimer = setTimeout(skipTask, 1600)
+  }
+}
+
 function saveResult() {
   if (saved) return Promise.resolve(true)
   if (savePromise) return savePromise
-  status.value = '正在保存…'
+  failed.value = false
+  status.value = english ? 'Saving…' : '正在保存…'
   savePromise = (async () => {
     if (attemptedSave) {
       const latest = await getTodayPlan(session)
@@ -123,13 +146,13 @@ function saveResult() {
     .then(() => {
       saved = true
       uni.$emit('today-training-record-saved', { planId, taskId: task.value.id })
-      status.value = '已记录本次训练'
-      uni.showToast({ title: '训练已记录', icon: 'success' })
+      status.value = ''
+      if (!leaving) uni.showToast({ title: english ? 'Training saved' : '训练已记录', icon: 'success' })
       return true
     })
     .catch(() => {
-      status.value = '保存失败'
-      uni.showToast({ title: '保存失败，返回时可重试', icon: 'none' })
+      failed.value = true
+      status.value = english ? 'Could not save this session' : '训练记录保存失败'
       return false
     })
     .finally(() => { savePromise = null })
@@ -139,11 +162,13 @@ function saveResult() {
 function goBack() {
   if (leaving) return
   leaving = true
+  cancelAdvance()
   uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/today/index' }) })
 }
 
 async function requestBack() {
   if (leaving || promptOpen || skipping) return
+  cancelAdvance()
   if (!result || saved || await saveResult()) {
     goBack()
     return
@@ -167,6 +192,7 @@ async function requestBack() {
 async function skipTask() {
   if (leaving || promptOpen || skipping) return
   skipping = true
+  clearTimeout(advanceTimer)
   try {
     if (result && !await saveResult()) return
     let destination
@@ -184,6 +210,7 @@ async function skipTask() {
         }
       }
     }
+    if (leaving) return
     if (!destination) {
       goBack()
       return
@@ -209,7 +236,10 @@ async function skipTask() {
   <!-- #ifdef H5 -->
   <view class="game-shell">
     <iframe v-if="url" id="training-game-frame" allow="autoplay" :src="url" :title="task.title" />
-    <text v-if="url && status && status !== '已记录本次训练' && status !== '练习结束'" class="status" role="status">{{ status }}</text>
+    <view v-if="url && status && !practiceMode" class="status" role="status">
+      <text>{{ status }}</text>
+      <button v-if="failed" class="retry" @click="saveFinishedTask">{{ retryLabel }}</button>
+    </view>
     <view v-if="!url" class="state">
       <text v-if="error" class="error" role="alert">{{ error }}</text>
       <text v-else>正在加载训练任务…</text>
@@ -230,7 +260,8 @@ async function skipTask() {
 
 <style scoped>
 .game-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-.status { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); pointer-events: none; padding: 5px 9px; border-radius: 7px; background: #19335de8; color: #fff; font-size: 12px; }
+.status { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: #19335d; color: #fff; font-size: 14px; }
+.retry { min-height: 42px; padding: 4px 10px; margin: 0; background: #fff; color: #19335d; white-space: nowrap; font-size: 14px; }
 #training-game-frame { display: block; width: 100%; min-height: 0; flex: 1 1 0; border: 0; }
 .state { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 28px 16px; }
 </style>

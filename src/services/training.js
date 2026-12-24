@@ -1,4 +1,5 @@
 import { catalogCategory, findGame, games } from './games'
+import { getTrainingLanguage } from './language'
 
 const defaultUrl = 'https://attentiondev.drbrain.net/drain-doctor-service'
 export const defaultApiBaseUrl = (import.meta.env.VITE_API_BASE_URL || defaultUrl).trim().replace(/\/+$/, '')
@@ -66,13 +67,14 @@ function invalidPinError() {
   return Object.assign(new Error('PIN 码不正确'), { code: 'INVALID_PIN' })
 }
 
-function request(baseUrl, path, method, data, token) {
+function request(baseUrl, path, method, data, token, report = false) {
   return new Promise((resolve, reject) => {
     uni.request({
       url: baseUrl + path, method, data,
       header: {
         ...(method === 'POST' ? { 'Content-Type': 'application/json' } : { 'Cache-Control': 'no-cache' }),
-        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        ...(token ? { Authorization: report ? token : 'Bearer ' + token } : {}),
+        ...(report ? { language: getTrainingLanguage() } : {}),
       },
       timeout: 12000,
       success({ statusCode, data: body }) {
@@ -87,6 +89,10 @@ function request(baseUrl, path, method, data, token) {
           return
         }
         if (token && (statusCode === 401 || String(code) === '401')) {
+          if (report) {
+            reject(new Error('REPORT_ACCESS_DENIED'))
+            return
+          }
           if (getApiBaseUrl() === baseUrl && getSession()?.token === token) logout()
           reject(new Error('登录已过期，请重新登录'))
           return
@@ -117,11 +123,41 @@ export async function signIn(trainingCode, pin) {
     const storeNo = String(user?.storeNo ?? '').trim()
     session = {
       token: data.token,
-      patient: { id: Number(id), name: user?.name?.trim() || archive?.name || '档案号 ' + id, storeNo },
+      patient: {
+        id: Number(id), name: user?.name?.trim() || archive?.name || '档案号 ' + id, storeNo,
+        gender: user?.gender, birthday: user?.birthday, age: user?.age, phone: user?.phone,
+      },
     }
   }
   if (getApiBaseUrl() !== baseUrl) throw new Error('服务器地址已变更，请重新登录')
   uni.setStorageSync(sessionKey(baseUrl), session)
+}
+
+export function getReportHistory(session) {
+  if (isDemoSession(session)) {
+    const prefix = demoProgressKey('demo-')
+    return Promise.resolve(uni.getStorageInfoSync().keys
+      .filter(key => key.startsWith(prefix))
+      .map(key => ({ createTime: key.slice(prefix.length), gameNum: Object.keys(uni.getStorageSync(key) || {}).length }))
+      .filter(row => row.gameNum > 0))
+  }
+  return request(session.baseUrl, '/pbgamerecord/archive/pd', 'GET', { archiveId: session.patient.id }, session.token, true)
+}
+
+export function getDailyReport(session, startTime) {
+  if (isDemoSession(session)) {
+    const progress = uni.getStorageSync(demoProgressKey('demo-' + startTime)) || {}
+    return Promise.resolve(Object.entries(progress).map(([gameType, result]) => ({
+      gameType,
+      trainDuration: Math.round(result.durationSeconds / 60),
+      successCount: result.successCount,
+      failCount: result.failCount,
+      difficultyLevel: result.difficultyLevel,
+      score: result.score,
+    })))
+  }
+  return request(session.baseUrl, '/pbgamerecord/plan/report/today', 'GET',
+    { archiveId: session.patient.id, startTime }, session.token, true)
 }
 
 function normalizeTask(row) {

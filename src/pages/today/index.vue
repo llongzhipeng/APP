@@ -1,6 +1,6 @@
 <script setup>
 import { getTrainingLanguage, setTrainingLanguage } from '../../services/language'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onShow, onUnload } from '@dcloudio/uni-app'
 import Brand from '../../components/Brand.vue'
 import TrainingCard from '../../components/TrainingCard.vue'
@@ -31,7 +31,9 @@ function switchLanguage() {
   language.value = language.value === 'zh' ? 'en' : 'zh'
   setTrainingLanguage(language.value)
 }
-const tasks = computed(() => plan.value?.tasks ?? [])
+const pendingTasks = reactive(new Set())
+const tasks = computed(() => (plan.value?.tasks ?? []).map(task =>
+  pendingTasks.has(task.id) ? { ...task, completed: true } : task))
 const nextTask = computed(() => tasks.value.find(task => !task.completed && task.playable))
 const canOpenTask = computed(() => !busy.value && !error.value && !openingTask.value)
 const library = computed(() => games.filter(game => catalogCategory(game) === category.value))
@@ -54,7 +56,6 @@ const dateText = computed(() => {
   if (english.value) return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return `${month}月${day}日 星期${'日一二三四五六'[date.getDay()]}`
 })
-const pendingTasks = new Set()
 const syncing = ref(false)
 const syncNotice = ref(false)
 let lastLoad = 0
@@ -121,6 +122,10 @@ function openTask(task) {
   })
 }
 
+function openReports() {
+  uni.navigateTo({ url: '/pages/report/index' })
+}
+
 function openServerSettings() {
   uni.navigateTo({ url: '/pages/server/index' })
 }
@@ -157,6 +162,7 @@ function openPractice(game) {
           </view>
           <view class="heading-actions">
             <button class="secondary" :disabled="busy" @click="refresh">{{ busy ? copy.refreshing : copy.refresh }}</button>
+            <button class="secondary" @click="openReports">{{ copy.reports }}</button>
             <button v-if="isDemo" class="secondary" @click="view = 'library'">{{ copy.library }}</button>
             <button v-if="isDemo" class="secondary" @click="openServerSettings">{{ copy.serverSettings }}</button>
           </view>

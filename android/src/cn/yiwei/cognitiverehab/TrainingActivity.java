@@ -7,6 +7,8 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.MimeTypeMap;
@@ -62,7 +64,18 @@ public final class TrainingActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !isAppOrigin(request.getUrl());
+                Uri url = request.getUrl();
+                if (!isAppOrigin(url)) return true;
+                if (!"/__print-report".equals(url.getPath())) return false;
+                if (request.isForMainFrame() && request.hasGesture() && isReportPage(view.getUrl())) {
+                    PrintManager printer = (PrintManager) getSystemService(PRINT_SERVICE);
+                    if (printer != null) {
+                        String title = "认知康复训练报告";
+                        printer.print(title, view.createPrintDocumentAdapter(title),
+                            new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                    }
+                }
+                return true;
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -73,6 +86,12 @@ public final class TrainingActivity extends Activity {
     private static boolean isAppOrigin(Uri url) {
         return "https".equals(url.getScheme()) && ASSET_HOST.equals(url.getHost())
             && (url.getPort() == -1 || url.getPort() == 443);
+    }
+
+    private static boolean isReportPage(String url) {
+        if (url == null) return false;
+        Uri page = Uri.parse(url);
+        return isAppOrigin(page) && "/pages/report/index".equals(page.getFragment());
     }
 
     private WebResourceResponse readAsset(Uri url) {
@@ -116,7 +135,7 @@ public final class TrainingActivity extends Activity {
     @Override
     public void onBackPressed() {
         String url = web.getUrl();
-        if (url != null && url.contains("#/pages/game/index")) {
+        if (url != null && (url.contains("#/pages/game/index") || isReportPage(url))) {
             web.evaluateJavascript("window.dispatchEvent(new Event('training-native-back'))", null);
         } else {
             moveTaskToBack(true);
