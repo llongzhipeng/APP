@@ -12,7 +12,7 @@
       <!-- Visual demo area（可收缩，避免挤掉底部按钮） -->
       <div v-if="showLeft || showRight" class="demo">
         <div class="demo-mn left" :class="{ highlight: showLeft }">
-          <Metronome side="left" :bpm="60" :running="true" hintText=""
+          <Metronome side="left" :bpm="45" :running="true" hintText=""
                      :glow="showLeft" />
           <div class="mn-tag" :class="{ on: showLeft }">{{ leftHandLabel }}</div>
         </div>
@@ -37,7 +37,7 @@
         </div>
 
         <div class="demo-mn right" :class="{ highlight: showRight }">
-          <Metronome side="right" :bpm="60" :running="true" hintText=""
+          <Metronome side="right" :bpm="45" :running="true" hintText=""
                      :glow="showRight" />
           <div class="mn-tag" :class="{ on: showRight }">{{ rightHandLabel }}</div>
         </div>

@@ -1,7 +1,8 @@
 // Small voice-cue helper. Plays /public/voice/{lang}/{n}.mp3.
-// 1.mp3 → memorize cue, 2.mp3 → recall cue.
+// 1.mp3 → memorize cue.
 import { i18n } from '../i18n.js'
 import { resolveVoice } from '../assets.js'
+import { playQuestionClip } from '@/audio/cues.js'
 
 let current = null // 当前播放中的 Audio 实例
 
@@ -23,6 +24,10 @@ export function playCue(n) {
   } catch (e) {
     /* noop */
   }
+}
+
+export function playQuestion(field) {
+  current = playQuestionClip('rwda-' + field, current)
 }
 
 /**

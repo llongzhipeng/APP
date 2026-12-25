@@ -27,8 +27,8 @@
     <!-- Hero -->
     <div class="hero">
       <!-- Decorative background metronomes -->
-      <div class="deco deco-l"><Metronome side="left"  :bpm="55" :running="true" hintText="A" /></div>
-      <div class="deco deco-r"><Metronome side="right" :bpm="55" :running="true" hintText="L" /></div>
+      <div class="deco deco-l"><Metronome side="left"  :bpm="40" :running="true" hintText="A" /></div>
+      <div class="deco deco-r"><Metronome side="right" :bpm="40" :running="true" hintText="L" /></div>
 
       <div class="hero-inner card">
         <h1 class="hero-title">{{ t('appTitle') }}</h1>
