@@ -56,7 +56,7 @@
               <img :src="s.black ? resolveImage('/images/2.png') : resolveImage('/images/1.png')" class="s-img" />
               <div v-if="s.black" class="pulse-ring"></div>
             </div>
-            <div class="tut-timer">3s</div>
+            <div class="tut-timer">{{ standardMemorizeSeconds }}s</div>
           </template>
           <!-- Slide 1: recall - all silhouettes, cursor points to where black sheep was -->
           <template v-if="tutStep === 1">
@@ -162,7 +162,10 @@
 </template>
 
 <script>
+import { endTutorialNarration, openTutorialNarration } from '@/audio/cues.js'
+import { hideReadableTutorial, showReadableTutorial } from '@/tutorial-reading.js'
 import { resolveImage, resolveVoice } from './assets'
+const STANDARD_MEMORIZE_SECONDS = 5
 const LEVELS = [
   { black: 1, white: 3, factor: 1 },
   { black: 1, white: 5, factor: 1.5 },
@@ -170,7 +173,7 @@ const LEVELS = [
   { black: 2, white: 7, factor: 2.5 },
   { black: 3, white: 7, factor: 3 },
   { black: 3, white: 9, factor: 3.5 },
-  { black: 4, white: 9, factor: 4 },
+  { black: 4, white: 9, factor: 4, memorizeSeconds: 3 },
 ]
 
 const DURATIONS = [
@@ -195,7 +198,7 @@ const I18N = {
     ],
     prev: '上一步', next: '下一步', skip: '跳过', done: '完成',
     tutCaptions: [
-      '第一步：记住黑羊的位置（3 秒）',
+      `第一步：记住黑羊的位置（${STANDARD_MEMORIZE_SECONDS} 秒）`,
       '第二步：羊群消失后，点击黑羊所在的位置',
       '第三步：点对得分！',
     ],
@@ -228,7 +231,7 @@ const I18N = {
     ],
     prev: 'Prev', next: 'Next', skip: 'Skip', done: 'Done',
     tutCaptions: [
-      'Step 1: Memorize the black sheep positions (3s)',
+      `Step 1: Memorize the black sheep positions (${STANDARD_MEMORIZE_SECONDS}s)`,
       'Step 2: After the sheep disappear, click where the black sheep were',
       'Step 3: Correct clicks earn points!',
     ],
@@ -299,6 +302,7 @@ export default {
     }
   },
   computed: {
+    standardMemorizeSeconds() { return STANDARD_MEMORIZE_SECONDS },
     T: function () { return I18N[this.lang] },
     rateDisp: function () {
       return this.totalAttempts
@@ -357,6 +361,8 @@ export default {
     goTutorial: function () {
       this.tutStep = 0
       this.page = 'tutorial'
+      showReadableTutorial()
+      openTutorialNarration()
     },
     genSheep: function (lv) {
       var items = []
@@ -409,14 +415,15 @@ export default {
       if (this._memorizeTimer) { clearTimeout(this._memorizeTimer); this._memorizeTimer = null }
       if (this._revealTimer) { clearTimeout(this._revealTimer); this._revealTimer = null }
       this.lastResult = null
-      this.sheep = this.genSheep(LEVELS[this.levelIdx])
+      const level = LEVELS[this.levelIdx]
+      this.sheep = this.genSheep(level)
       this.phase = 'memorize'
       this.playVoice(1)
       this._memorizeTimer = setTimeout(function () {
         self.phase = 'recall'
         self._roundStart = Date.now()
         self.playVoice(2)
-      }, 3000)
+      }, (level.memorizeSeconds ?? STANDARD_MEMORIZE_SECONDS) * 1000)
     },
     beginGame: function (dur, startDiff) {
       var self = this
@@ -541,6 +548,8 @@ export default {
       if (afterBatchTutorial('xzhy', function (dur, startDiff) {
         this.beginGame(dur, startDiff)
       }.bind(this))) return
+      endTutorialNarration()
+      hideReadableTutorial()
       this.page = 'duration'
     },
     backHome: function () { this.page = 'home' },

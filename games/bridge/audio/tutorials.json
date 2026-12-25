@@ -334,9 +334,9 @@
     "overview": "newG07",
     "steps": [
       {
-        "anchor": "第一步：记住黑羊的位置（3 秒）",
-        "clip": "newG07-step-1",
-        "enAnchor": "Step 1: Memorize the black sheep positions (3s)"
+        "anchor": "第一步：记住黑羊的位置（5 秒）",
+        "clip": "newG07-memorize-five",
+        "enAnchor": "Step 1: Memorize the black sheep positions (5s)"
       },
       {
         "anchor": "第二步：羊群消失后，点击黑羊所在的位置",

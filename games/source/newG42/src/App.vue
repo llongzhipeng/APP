@@ -28,6 +28,8 @@ import DurationSelect from './views/DurationSelect.vue'
 import Game from './views/Game.vue'
 import Result from './views/Result.vue'
 import Tutorial from './components/Tutorial.vue'
+import { endTutorialNarration, openTutorialNarration } from '@/audio/cues.js'
+import { hideReadableTutorial, showReadableTutorial } from '@/tutorial-reading.js'
 import { saveHistory } from './utils/storage.js'
 import { resolveArchiveId, submitPbGameEndRecord, toPbGameSeconds } from '@/views/game/utils/pbGameAppHelper'
 import { applyBatchTutorialEntry, afterBatchTutorial } from '@/utils/pbGameBatchEntry'
@@ -84,10 +86,16 @@ export default {
       const h = vv ? vv.height : window.innerHeight // 可视高度（px）
       document.documentElement.style.setProperty('--app-h', h + 'px')
     },
-    onStart() { this.tutorialOn = true },
+    onStart() {
+      this.tutorialOn = true
+      showReadableTutorial()
+      openTutorialNarration()
+    },
     onTutorialDone() {
       this.tutorialOn = false
       if (afterBatchTutorial(GAME_TYPE, (min) => this.onDurationChosen(min))) return
+      endTutorialNarration()
+      hideReadableTutorial()
       this.screen = 'duration'
     },
     onBatchSkip() {

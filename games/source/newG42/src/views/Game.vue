@@ -50,7 +50,7 @@
 
     <!-- Content -->
     <div class="content">
-      <transition name="fade" mode="out-in">
+      <transition name="fade" mode="out-in" @after-enter="onPhaseEntered">
         <!-- Memorize -->
         <section v-if="phase === 'memorize'" key="mem" class="panel">
           <div class="panel-head">
@@ -67,7 +67,7 @@
               <span>{{ phaseLeft }}</span>
             </div>
           </div>
-          <ProfileCard :profile="profile" :fields="visibleFields" :size="cardSize" />
+          <ProfileCard :profile="profile" :fields="visibleFields" />
         </section>
 
         <!-- Interference -->
@@ -168,7 +168,7 @@
 import { t, i18n } from '../i18n.js'
 import { DIFFICULTIES, ANSWER_TIME_LIMIT, BASE_POINT, UPGRADE_STREAK, DOWNGRADE_STREAK } from '../data/config.js'
 import { generateProfile, POOLS } from '../data/characters.js'
-import { playCue, stopCue } from '../utils/voice.js'
+import { playCue, playQuestion, stopCue } from '../utils/voice.js'
 import ProfileCard from '../components/ProfileCard.vue'
 import { getBatchStartDifficultyForGame } from '@/utils/pbGameBatchEntry'
 import { skipPbBatchGame } from '@/utils/pbGameBatchLegacy'
@@ -212,8 +212,8 @@ export default {
       questionField: null, questionText: '', qOpts: [], qCorrectIndex: 0,
       qPicked: null, qFeedback: null, qStartAt: 0,
       toast: null, toastTimer: null, paused: false,
+      roundTimer: null,
       roman: ['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'],
-      cardSize: 'min(50vh, calc(var(--u) * 42))'
     }
   },
   computed: {
@@ -264,6 +264,7 @@ export default {
       clearInterval(this.sessionTimer); this.sessionTimer = null
       cancelAnimationFrame(this.rafId); this.rafId = null
       clearTimeout(this.toastTimer)
+      clearTimeout(this.roundTimer); this.roundTimer = null
     },
 
     pause() {
@@ -281,7 +282,14 @@ export default {
         this.phasePausedAt = 0
       }
       this.paused = false
+      if (this.phase === 'question' && this.qFeedback !== null) {
+        if (this.roundTimer === null) this.newRound()
+        return
+      }
+      if (!this.phaseOnEnd) return
       this.runRaf()
+      if (this.phase === 'question') playQuestion(this.questionField)
+      if (this.phase === 'interference') playQuestion('subtract-' + this.currentSub)
     },
     onConfirmQuit() {
       this.clearAllTimers()
@@ -300,13 +308,23 @@ export default {
     },
 
     startMemorize() {
+      const alreadyVisible = this.phase === 'memorize'
       this.phase = 'memorize'
-      playCue(1)   // "请记忆以下人物档案"
+      this.phaseLeft = this.diff.memTime
+      this.phaseRatio = 1
+      if (alreadyVisible) this.beginMemorizeCountdown()
+    },
+    onPhaseEntered() {
+      if (this.phase === 'memorize' && !this.phaseOnEnd) this.beginMemorizeCountdown()
+    },
+    beginMemorizeCountdown() {
+      if (!this.paused) playCue(1)
       this.startPhaseCountdown(this.diff.memTime, () => {
         this.phaseDone.memorize = true
         if (this.diff.distTime > 0) this.startInterference()
         else this.startQuestion()
       })
+      if (this.paused) this.phasePausedAt = this.phaseStart
     },
     startInterference() {
       this.phase = 'interference'
@@ -315,6 +333,7 @@ export default {
       this.distPicked = null
       this.distFeedback = null
       this.rollDistOpts()
+      playQuestion('subtract-' + this.currentSub)
       this.startPhaseCountdown(this.diff.distTime, () => {
         this.phaseDone.interference = true
         this.startQuestion()
@@ -326,7 +345,7 @@ export default {
       while (set.size < 3) {
         const off = (Math.floor(Math.random() * 6) - 3) || 1
         const v = correct + off
-        if (v !== correct && v > -20) set.add(v)
+        set.add(v)
       }
       const arr = [correct, ...set]
       arr.sort(() => Math.random() - 0.5)
@@ -344,6 +363,7 @@ export default {
           this.distSteps.push(correct)
           this.distFeedback = null; this.distPicked = null
           this.rollDistOpts()
+          if (!this.paused) playQuestion('subtract-' + this.currentSub)
         }, 300)
       } else {
         this.distFeedback = 'bad'
@@ -359,7 +379,7 @@ export default {
       this.qPicked = null; this.qFeedback = null
       this.qStartAt = performance.now()
       this.buildQuestion()
-      playCue(2)   // "请回忆该人物的信息"
+      playQuestion(this.questionField)
       this.startPhaseCountdown(ANSWER_TIME_LIMIT, () => {
         if (this.qFeedback === null) this.answerQ(-1, true)
       })
@@ -427,6 +447,7 @@ export default {
     },
     answerQ(i, timeout = false) {
       if (this.qFeedback !== null) return
+      stopCue()
       const now = performance.now()
       const reactSec = (now - this.qStartAt) / 1000
       this.qPicked = i
@@ -454,7 +475,10 @@ export default {
       }
       cancelAnimationFrame(this.rafId); this.rafId = null
       this.phaseOnEnd = null
-      setTimeout(() => { if (this.sessionLeft > 0) this.newRound() }, 1100)
+      this.roundTimer = setTimeout(() => {
+        this.roundTimer = null
+        if (!this.paused && this.sessionLeft > 0) this.newRound()
+      }, 1100)
     },
 
     // ---------- smooth countdown ----------
@@ -606,7 +630,7 @@ export default {
 .panel-head {
   display: flex; align-items: center; justify-content: space-between;
   width: 100%;
-  max-width: calc(var(--u) * 50);
+  max-width: calc(var(--u) * 62);
 }
 .eyebrow {
   font-family: var(--font-sans);
@@ -631,7 +655,7 @@ export default {
 /* Interference */
 .dist {
   width: 100%;
-  max-width: calc(var(--u) * 44);
+  max-width: calc(var(--u) * 54);
   display: flex; flex-direction: column; align-items: center;
   padding: calc(var(--u) * 3);
   background: var(--surface);
@@ -675,7 +699,7 @@ export default {
 /* Question */
 .q-block {
   width: 100%;
-  max-width: calc(var(--u) * 60);
+  max-width: calc(var(--u) * 68);
   padding: calc(var(--u) * 3);
   background: var(--surface);
   border: 1px solid var(--line);
