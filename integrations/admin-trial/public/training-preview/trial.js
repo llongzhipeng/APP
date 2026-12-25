@@ -13,7 +13,7 @@ export function buildTrialURL(game, { channel, difficulty = 1, lang = 'zh' }) {
   if (!/^(?:game|newG)\d+$/.test(game.directory)) throw new Error('无效的游戏目录')
   const url = new URL('games/' + game.directory + '/index.html', base)
   url.search = new URLSearchParams({
-    game: game.gameType, channel, platform: 'h5', mode: 'trial', difficulty, lang, v: '1.0.37',
+    game: game.gameType, channel, platform: 'h5', mode: 'trial', difficulty, lang, v: '1.0.38',
   })
   return url
 }
@@ -101,7 +101,7 @@ export function openTrial(game, { difficulty = 1, lang = 'zh' } = {}) {
   if (!document.querySelector('link[data-training-trial]')) {
     const style = document.createElement('link')
     style.rel = 'stylesheet'
-    style.href = new URL('trial.css?v=1.0.37', base).href
+    style.href = new URL('trial.css?v=1.0.38', base).href
     style.dataset.trainingTrial = ''
     document.head.append(style)
   }

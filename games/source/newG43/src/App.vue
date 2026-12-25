@@ -205,6 +205,7 @@ import { leavePbGameWindow, shouldShowPbBatchSkip, skipPbBatchGame } from '@/uti
 import { resolveImage, resolveVoice } from './assets.js'
 
 const GAME_TYPE = 'ptds'
+const MEMORIZE_SECONDS = 5
 
 const TOTAL_IMAGES = 15
 const BUTTERFLY_COLORS = ['#ff7043', '#42a5f5', '#ab47bc', '#66bb6a', '#ffca28', '#ec407a']
@@ -241,7 +242,7 @@ export default {
       feedback: '',
       questionStart: 0,
 
-      memorizeCountdown: 3,
+      memorizeCountdown: MEMORIZE_SECONDS,
       memorizeTimer: null,
       distractCountdown: 0,
       distractTimer: null,
@@ -402,7 +403,7 @@ export default {
       this.fragmentSrc = resolveImage(`/images/${answer}/${k}.png`)
 
       this.phase = 'memorize'
-      this.memorizeCountdown = 3
+      this.memorizeCountdown = MEMORIZE_SECONDS
       this.playVoice(1)
       this.memorizeTimer = setInterval(() => {
         if (this.paused) return

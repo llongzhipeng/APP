@@ -1,6 +1,6 @@
 <template>
-  <!-- Square paper dossier card, official-document style -->
-  <div v-if="profile" class="dossier" :style="sizeStyle">
+  <!-- Paper dossier card -->
+  <div v-if="profile" class="dossier">
     <div class="paper">
       <!-- Header strip -->
       <div class="header">
@@ -64,22 +64,20 @@
 <script>
 import { t, i18n } from '../i18n.js'
 
-// Displays a character profile as a square, paper-style dossier.
+// Displays a character profile as a paper dossier.
 // Fields is an array of { key, label, display } — see Game.vue::buildDisplay.
 export default {
   name: 'ProfileCard',
   props: {
     profile: { type: Object, required: true },
     fields: { type: Array, required: true },  // fields to show in the grid (excluding name)
-    size:   { type: String, default: 'calc(var(--u) * 46)' } // side length of the square
   },
   computed: {
     lang() { return i18n.lang },
-    sizeStyle() { return { width: this.size, height: this.size } },
     gridStyle() {
       const n = this.fields.length
       const cols = n <= 2 ? 1 : 2
-      return { gridTemplateColumns: `repeat(${cols}, 1fr)` }
+      return { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }
     },
     fileNo() {
       // Deterministic-looking file number derived from name+age for realism.
@@ -110,8 +108,8 @@ export default {
 
 <style scoped>
 .dossier {
-  /* The wrapper is always a square, sized by the parent via the size prop. */
-  aspect-ratio: 1 / 1;
+  width: min(100%, calc(var(--u) * 62), calc(var(--app-h, 100vh) * 0.9));
+  aspect-ratio: 3 / 2;
   display: flex;
 }
 
@@ -216,8 +214,8 @@ export default {
   flex-shrink: 0;
 }
 .photo {
-  width: calc(var(--u) * 12);
-  height: calc(var(--u) * 15);   /* 4:5 ID-photo ratio */
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 18.75);   /* 4:5 ID-photo ratio */
   border: 1px solid var(--paper-ink);
   background: var(--paper-2);
   overflow: hidden;
@@ -304,7 +302,8 @@ export default {
 }
 .cell-value {
   font-family: var(--font-serif);
-  font-size: calc(var(--u) * 1.7);
+  font-size: calc(var(--u) * 1.9);
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--paper-ink);
   letter-spacing: 0.04em;

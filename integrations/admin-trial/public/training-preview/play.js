@@ -1,4 +1,4 @@
-import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js?v=1.0.37'
+import { bindTrialBack, buildTrialURL, isTrialMessage, loadTrialCatalog } from './trial.js?v=1.0.38'
 
 const params = new URLSearchParams(location.search)
 const title = document.getElementById('game-title')

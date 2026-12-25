@@ -1,6 +1,6 @@
 <template>
   <div class="modal-mask" @click.self="skip">
-    <div class="modal tutorial">
+    <div class="modal tutorial" :data-training-clip="stepClip">
       <div class="modal-header">
         <div>
           <div class="eyebrow">{{ t('tutorialTitle') }}</div>
@@ -16,7 +16,7 @@
         <transition name="fade" mode="out-in">
           <!-- Step 1: dossier -->
           <div v-if="step === 0" key="s0" class="step">
-            <ProfileCard :profile="demoProfile" :fields="demoFields" size="calc(var(--u) * 40)" />
+            <ProfileCard :profile="demoProfile" :fields="demoFields" />
             <div class="step-desc">
               <div class="dtitle">{{ t('tutorialStep1') }}</div>
               <div class="dtext">{{ t('tutorialStep1Desc') }}</div>
@@ -100,6 +100,7 @@ export default {
     }
   },
   computed: {
+    stepClip() { return ['rwda-memorize', 'rwda-subtract-30', 'rwda-job'][this.step] },
     lang() { return i18n.lang },
     demoFields() {
       return [
@@ -128,7 +129,26 @@ export default {
 </script>
 
 <style scoped>
-.tutorial { width: min(92vw, calc(var(--u) * 76)); }
+.tutorial { width: min(94vw, calc(var(--u) * 87)); }
+.tutorial .btn {
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  font-weight: 650;
+}
+.tutorial .btn:hover, .tutorial .btn:focus-visible { background: var(--surface-2); border-color: var(--ink-3); }
+.tutorial .btn-primary { background: #e7cfb1; border-color: #ac7e55; }
+.tutorial .btn-primary:hover, .tutorial .btn-primary:focus-visible { background: #dbbd95; }
+.tutorial .btn:disabled { opacity: 1; color: var(--ink-3); background: var(--surface-2); }
+.step .dossier {
+  width: min(100%, calc(var(--u) * 54), calc(var(--app-h, 100vh) * 0.74));
+  flex-shrink: 0;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .tutorial .step { flex-direction: column; gap: 12px; }
+  .tutorial .step-desc { max-width: 100%; }
+}
 .eyebrow {
   font-size: calc(var(--u) * 1);
   letter-spacing: 0.28em;
@@ -177,7 +197,7 @@ export default {
 
 /* Distractor demo */
 .dist-demo {
-  width: calc(var(--u) * 34);
+  width: min(100%, calc(var(--u) * 46));
   padding: calc(var(--u) * 3);
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -211,7 +231,7 @@ export default {
 
 /* Recall demo */
 .qcard {
-  width: calc(var(--u) * 34);
+  width: min(100%, calc(var(--u) * 46));
   padding: calc(var(--u) * 3);
   background: var(--surface-2);
   border: 1px solid var(--line);
