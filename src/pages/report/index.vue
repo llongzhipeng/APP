@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onBackPress, onLoad, onUnload } from '@dcloudio/uni-app'
 import Brand from '../../components/Brand.vue'
 import { getTrainingLanguage } from '../../services/language'
@@ -13,7 +13,6 @@ const labels = english ? {
   list: ['No.', 'Report Date', 'Training Count', 'Actions'],
   info: ['Name', 'Sex', 'Training Date', 'Outpatient No.', 'Age', 'Phone'],
   columns: ['Training Activity', 'Duration', 'Successes', 'Failures', 'Success Rate', 'Level', 'Score'],
-  axes: ['Visuospatial', 'Memory', 'Executive', 'Attention', 'Reasoning', 'Numeracy', 'Language', 'Social'],
   backHome: 'Back to Today’s Training', backHistory: 'Back to Reports',
   open: 'View Report', today: 'View Today’s Report', refresh: 'Refresh', download: 'Download Report',
   loading: 'Loading reports…', empty: 'No training reports yet', emptyReport: 'No training results for this date',
@@ -22,15 +21,12 @@ const labels = english ? {
   denied: 'This session does not have permission to view reports.',
   unavailable: 'Print or PDF export is unavailable in this environment.',
   results: 'Training Results', minutes: 'min', male: 'Male', female: 'Female', demo: 'Demo User',
-  chart: 'Training Accuracy by Skill',
-  chartNote: 'Each skill shows the average success rate of its games with recorded answers. Difficulty varies by game. — indicates missing data.',
   note: 'This report is for clinical reference and should be interpreted with other clinical information.',
 } : {
   history: '平板训练报告', title: '认知康复训练报告',
   list: ['序号', '报告时间', '训练数量', '操作'],
   info: ['姓名', '性别', '训练时间', '门诊号', '年龄', '手机号'],
   columns: ['训练项目', '训练时长', '成功次数', '失败次数', '成功率', '难度等级', '分数'],
-  axes: ['视空间', '记忆能力', '执行能力', '注意能力', '抽象能力', '计算能力', '语言能力', '社会能力'],
   backHome: '返回今日训练', backHistory: '返回报告列表',
   open: '查看报告', today: '查看今日报告', refresh: '刷新', download: '下载报告',
   loading: '正在加载报告…', empty: '暂无训练报告', emptyReport: '该日期暂无训练结果',
@@ -38,8 +34,6 @@ const labels = english ? {
   historyFailed: '历史报告暂时无法加载，可打开今日报告。', denied: '当前登录会话无权查看报告。',
   unavailable: '当前环境不支持打印或导出 PDF。',
   results: '训练结果', minutes: '分钟', male: '男', female: '女', demo: '演示用户',
-  chart: '各维度训练成功率',
-  chartNote: '各维度取有答题记录的游戏成功率均值。各游戏难度可能不同，— 表示数据不足。',
   note: '本报告供辅助参考，需结合其他临床资料解读。',
 }
 
@@ -50,9 +44,6 @@ const busy = ref(false)
 const error = ref('')
 const historyError = ref('')
 const printable = computed(() => Boolean(selected.value && report.value && !busy.value && !error.value))
-const showChart = computed(() => report.value?.axes.some(axis => axis.rate != null))
-const chartWidth = Math.min(460, Math.max(260, uni.getWindowInfo().windowWidth - 56))
-const chartHeight = 280
 let session
 let requestId = 0
 let historyChecked = false
@@ -145,60 +136,6 @@ async function refresh() {
       if (!date) historyChecked = true
     }
   }
-  await nextTick()
-  if (id === requestId && printable.value && showChart.value) drawRadar()
-}
-
-function drawRadar() {
-  const context = uni.createCanvasContext('report-radar')
-  const axes = report.value.axes
-  const origin = [chartWidth / 2, chartHeight / 2]
-  const radius = Math.min(95, chartWidth * 0.23)
-  const position = (index, fraction) => {
-    const angle = index * 2 * Math.PI / axes.length - Math.PI / 2
-    return [origin[0] + Math.cos(angle) * radius * fraction, origin[1] + Math.sin(angle) * radius * fraction]
-  }
-  context.setStrokeStyle('#c8d8ef')
-  for (const fraction of [0.25, 0.5, 0.75, 1]) {
-    context.beginPath()
-    context.moveTo(...position(0, fraction))
-    for (let i = 1; i < axes.length; i++) context.lineTo(...position(i, fraction))
-    context.closePath()
-    context.stroke()
-  }
-  context.setFontSize(13)
-  context.setTextAlign('center')
-  context.setTextBaseline('middle')
-  context.setFillStyle('#354b73')
-  axes.forEach((axis, index) => {
-    context.beginPath()
-    context.moveTo(...origin)
-    context.lineTo(...position(index, 1))
-    context.stroke()
-    const [x, y] = position(index, 1.32)
-    const label = labels.axes[index]
-    const labelWidth = context.measureText(label).width / 2 + 3
-    const inset = Math.max(labelWidth, Math.min(chartWidth - labelWidth, x))
-    context.fillText(label, inset, y)
-  })
-  context.setStrokeStyle('#315bd0')
-  context.setLineWidth(2)
-  axes.forEach((axis, index) => {
-    const next = axes[(index + 1) % axes.length]
-    if (axis.rate == null || next.rate == null) return
-    context.beginPath()
-    context.moveTo(...position(index, axis.rate))
-    context.lineTo(...position((index + 1) % axes.length, next.rate))
-    context.stroke()
-  })
-  context.setFillStyle('#315bd0')
-  axes.forEach((axis, index) => {
-    if (axis.rate == null) return
-    context.beginPath()
-    context.arc(...position(index, axis.rate), 4, 0, 2 * Math.PI)
-    context.fill()
-  })
-  context.draw()
 }
 
 function download() {
@@ -275,19 +212,6 @@ function download() {
             </view>
           </view>
         </view>
-        <view v-if="showChart" class="chart">
-          <view class="subheading" role="heading" aria-level="2">{{ labels.chart }}</view>
-          <view class="chart-body">
-            <canvas canvas-id="report-radar" :style="{ width: chartWidth + 'px', height: chartHeight + 'px' }"
-              role="img" :aria-label="labels.chart" />
-            <view class="chart-values">
-              <view v-for="(axis, index) in report.axes" :key="axis.key">
-                <text>{{ labels.axes[index] }}</text><text class="axis-rate">{{ percent(axis.rate) }}</text>
-              </view>
-            </view>
-          </view>
-          <text class="report-note">{{ labels.chartNote }}</text>
-        </view>
         <text class="report-note">{{ labels.note }}</text>
       </view>
       <view class="report-actions">
@@ -326,11 +250,6 @@ function download() {
 .result-row.table-head { background: #d6e3fc; }
 .result-row > * { padding: 10px 7px; border-right: 1px solid #dce5f3; border-bottom: 1px solid #dce5f3; font-size: 14px; overflow-wrap: anywhere; }
 .report-note { display: block; margin-top: 12px; color: #485d7e; font-size: 13px; line-height: 1.5; }
-.chart { margin-top: 20px; border-top: 1px solid #e3ebf8; }
-.chart-body { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; }
-.chart-values { width: min(220px, 100%); flex-shrink: 0; font-size: 14px; }
-.chart-values > * { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e3ebf8; padding: 4px 6px; }
-.axis-rate { color: #254db6; font-variant-numeric: tabular-nums; }
 @media (max-width: 620px) {
   .report-detail, .history { padding: 15px 12px; }
   .patient-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -343,7 +262,7 @@ function download() {
   .sheet { border: 0; padding: 0; }
   .results-table { min-width: 0; }
   .table-scroll { overflow: visible; }
-  .result-row, .chart, .patient-grid { break-inside: avoid; }
+  .result-row, .patient-grid { break-inside: avoid; }
   .result-row { grid-template-columns: minmax(80px, 2fr) repeat(6, minmax(0, 1fr)); }
   .table-head, .result-row { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

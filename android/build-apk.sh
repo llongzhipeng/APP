@@ -52,7 +52,7 @@ else
     fi
     sign_args=(--ks "$preview_keystore" --ks-key-alias tablet-preview --ks-pass pass:android)
 fi
-apk="$build_dir/认知康复训练系统-v1.0.2.apk"
+apk="$build_dir/认知康复训练系统-v1.0.3.apk"
 "$tools_dir/apksigner" sign "${sign_args[@]}" --out "$apk" "$build_dir/aligned.apk"
 "$tools_dir/apksigner" verify --verbose "$apk"
 echo "$apk"

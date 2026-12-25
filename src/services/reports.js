@@ -1,4 +1,4 @@
-import { catalogCategory, findGame, games, trainingCategories } from './games'
+import { findGame, games } from './games'
 
 function records(data) {
   if (data == null) return []
@@ -44,8 +44,7 @@ export function normalizeReport(data, patient, date) {
     const attempts = success != null && fail != null ? success + fail : null
     return {
       key: game?.key, title: game?.title || type,
-      category: game ? catalogCategory(game) : '',
-      duration: measure(row.trainDuration), success, fail, attempts,
+      duration: measure(row.trainDuration), success, fail,
       rate: attempts == null ? suppliedRate(row.successRate) : attempts > 0 ? success / attempts : null,
       difficulty: measure(row.difficultyLevel), score: measure(row.score),
     }
@@ -56,15 +55,9 @@ export function normalizeReport(data, patient, date) {
   const age = birthday && birthday <= date
     ? year - birthYear - Number(month * 100 + day < birthMonth * 100 + birthDay)
     : measure(patient.age)
-  const axes = trainingCategories.map(([key, label]) => {
-    const entries = rows.filter(row => row.category === key && row.attempts > 0)
-    const rate = entries.length ? entries.reduce((sum, row) => sum + row.rate, 0) / entries.length : null
-    return { key, label, rate }
-  })
   return {
     hospitalName: typeof data?.hospitalName === 'string' ? data.hospitalName.trim() : '',
     patient: { ...patient, age },
     rows,
-    axes,
   }
 }
